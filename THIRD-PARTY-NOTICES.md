@@ -5,6 +5,12 @@
 ShortsForge uses two GLB character assets from the Free Low-Poly Characters sample pack by Vuena:
 
 - `blocky_01_hero.glb`
+- `blocky_03_knight.glb`
+- `blocky_05_wizard.glb`
+- `blocky_06_pirate.glb`
+- `blocky_07_astronaut.glb`
+- `blocky_08_robot.glb`
+- `blocky_09_zombie.glb`
 - `blocky_19_princess.glb`
 
 Source: https://github.com/Vuena/free-low-poly-characters-cc0
