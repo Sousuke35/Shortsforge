@@ -1,0 +1,38 @@
+# ShortsForge — Kurulum ve kullanım
+
+## Bilgisayarda çalıştırma
+
+1. ZIP dosyasını çıkar.
+2. Python 3 yüklü olduğundan emin ol.
+3. Klasör içinde terminal aç ve `python3 server.py` komutunu çalıştır. Windows'ta `python server.py` de kullanılabilir.
+4. Tarayıcıda `http://localhost:8000` adresini aç.
+5. Hikâye türü ve süreyi seç. `Generate story` ile sahneleri oluştur. Review first modunda metinleri düzenle; Auto modunda hikâye oluşturulunca video render işlemi otomatik başlar.
+6. Önizlemeyi oynat, gerekirse sahne ekle/sil ve `Generate video` ile videoyu dışa aktar.
+
+## Video ve yerel kütüphane
+
+- Render edilen video cihazına indirilir. Tarayıcı depolama izni ve alanı yeterliyse My Videos bölümünde IndexedDB içine de kaydedilir; daha sonra yeniden indirilebilir veya listeden silinebilir.
+- Tarayıcı depolama alanı sınırlıdır. Alan doluysa video indirme yine yapılır ancak tekrar indirilebilir kütüphane kopyası saklanamayabilir. Mobil cihazlarda bellek kullanımını sınırlamak için ses dosyası 25 MB ile sınırlıdır.
+- Clear history, taslağı ve yerel video kütüphanesini temizler; cihazın İndirilenler klasörüne daha önce kaydedilmiş dosyaları silmez.
+
+## MP4 dışa aktarma
+
+MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu PATH içinde bulunmalı. FFmpeg yoksa video tarayıcının desteklediği WebM biçiminde indirilir. Statik hosting üzerinde yerel Python dönüştürücüsü bulunmadığından MP4 yerine WebM alınabilir.
+
+## Seslendirme
+
+- `Preview selected voice`, cihazında/tarayıcında bulunan İngilizce seslerden biriyle yalnızca önizleme yapar.
+- Sesin videoya eklenmesi için telif hakkı kullanımına sahip olduğun MP3/WAV/OGG ses dosyasını `Add narration audio` bölümünden ekle.
+- Tarayıcıların yerleşik konuşma seslerini doğrudan video kaydına almak güvenilir biçimde mümkün olmadığından TTS önizlemesi dışa aktarılan videoya otomatik eklenmez.
+- Sahne geçişlerinde kısa, uygulama içinde üretilen sesler ve arka plan müziği kullanılır.
+
+## İlk sürümün sınırları
+
+- Hikâyeler gerçek bir LLM tarafından değil, uygulama içindeki düzenlenebilir İngilizce hikâye şablonlarıyla oluşturulur.
+- Karakterler Roblox oyununun gerçek modelleri değildir; Canvas 2D ile çizilmiş, Roblox esintili blok karakterlerdir.
+- Otomatik çok karakterli AI TTS, dudak senkronu, tam 3D rig animasyonu, YouTube'a otomatik yükleme ve kanal analizleri ilk sürümde yoktur.
+- Proje ücretsiz ve yerel çalışacak şekilde tasarlanmıştır. Video ve taslaklar bu uygulamanın yerel tarayıcı depolamasında tutulur.
+
+## Testler
+
+Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür.
