@@ -306,6 +306,7 @@ async function renderVideo() {
     const totalDuration = getTotalDuration();
     const renderStart = performance.now();
     let lastRenderedScene = -1;
+    let renderError = null;
     const tick = async () => {
       const elapsed = Math.min(totalDuration, (performance.now() - renderStart) / 1000);
       const active = currentSceneAt(elapsed);
@@ -314,7 +315,13 @@ async function renderVideo() {
           if (lastRenderedScene >= 0) audioEngine.playTransition(active.index);
           lastRenderedScene = active.index;
         }
-        await drawScene(canvas, active.scene, active.index, active.local, elapsed / totalDuration);
+        try {
+          await drawScene(canvas, active.scene, active.index, active.local, elapsed / totalDuration);
+        } catch (error) {
+          renderError = error;
+          if (recorder.state === 'recording') recorder.stop();
+          return;
+        }
         $('#stage-caption').textContent = active.scene.caption || active.scene.title;
         const percent = elapsed / totalDuration * 100;
         setProgress(percent, `Rendering scene ${active.index + 1} of ${state.scenes.length}…`);
@@ -332,6 +339,7 @@ async function renderVideo() {
     if (audioPlayer.src) await audioEngine.startNarration();
     requestAnimationFrame(tick);
     const rawBlob = await finished;
+    if (renderError) throw renderError;
     stream.getTracks().forEach((track) => track.stop());
     audioEngine.stop();
     setProgress(96, rawBlob.type.includes('mp4') ? 'Finalizing MP4…' : 'Checking for local MP4 conversion…');
