@@ -278,7 +278,7 @@ function hexColor(value, fallback) {
 async function makeAraAvatar(parent, name, color, x, z, seed, expression) {
   if (!ara3d?.createCharacter) throw new Error('Ara 3D Gen is not available. Check the connection and reload.');
   const mobile = window.matchMedia('(max-width: 520px)').matches;
-  const character = await ara3d.createCharacter({ random: seed, params: { name } }, {
+  const character = await ara3d.createCharacter({ random: seed }, {
     animations: ['idle', 'walk', 'run'],
     detail: mobile ? 'low' : 'medium',
     colors: { outfit: color, top: color, jacket: color, bottom: '#263248', shoes: '#171b25' }
