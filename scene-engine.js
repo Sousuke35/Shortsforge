@@ -74,7 +74,8 @@ function seeded(value) {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
-  return hash >>> 0;
+  // Ara 3D Gen accepts deterministic random seeds only in [0, 1,000,000,000].
+  return (hash >>> 0) % 1_000_000_001;
 }
 function choose(list, seed) { return list[seed % list.length]; }
 function material(color, roughness = 0.78, metalness = 0) {
