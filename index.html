@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="ShortsForge — a local-first story-to-Shorts studio." />
+  <meta name="description" content="ShortsForge — create cinematic, animated 3D block-style story Shorts in your browser." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>ShortsForge — Story to Short</title>
@@ -28,7 +28,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="local-card"><span class="local-dot"></span><div><b>Local-first studio</b><small>No paid API connected</small></div></div>
-        <div class="sidebar-version">SHORTSFORGE <span>v0.1.2</span></div>
+        <div class="sidebar-version">SHORTSFORGE <span>v0.2.0</span></div>
       </div>
     </aside>
 
@@ -72,7 +72,7 @@
 
           <section class="preview-column">
             <div class="panel preview-panel">
-              <div class="preview-top"><div><span class="step">03</span><div><h2>Live preview</h2><p>Vertical 9:16 • block-style animation</p></div></div><span class="live-indicator"><i></i> PREVIEW</span></div>
+              <div class="preview-top"><div><span class="step">03</span><div><h2>Live preview</h2><p>Vertical 9:16 • real-time 3D scenes</p></div></div><span class="live-indicator"><i></i> PREVIEW</span></div>
               <div class="preview-stage-wrap">
                 <div class="preview-stage">
                   <canvas id="scene-canvas" width="720" height="1280" aria-label="Animated story preview"></canvas>
@@ -81,7 +81,7 @@
                 </div>
               </div>
               <div class="preview-controls"><button class="round-control" id="play-preview" aria-label="Play preview">▶</button><div class="preview-track"><div class="track-meta"><span id="preview-scene-label">Waiting for story</span><span id="preview-time">00:00 / 00:00</span></div><div class="track-bar"><span id="preview-progress"></span></div></div><button class="icon-control" id="restart-preview" title="Restart preview">↺</button></div>
-              <div class="preview-hint"><span>⌁</span> Preview animates locally in your browser.</div>
+              <div class="preview-hint"><span>⌁</span> Real 3D geometry, character movement, lighting and shadows render in your browser.</div>
             </div>
 
             <div class="panel render-panel">
@@ -110,7 +110,7 @@
           <div class="settings-row"><div><b>Render quality</b><p>720 × 1280 at 30 FPS on larger screens; 540 × 960 at 24 FPS on compact screens. MP4 conversion requires the optional local FFmpeg helper.</p></div><span class="setting-value">HD vertical</span></div>
           <div class="settings-row"><div><b>Data and privacy</b><p>Drafts, rendered videos, and render history are stored in this browser. No analytics or cloud upload is configured.</p></div><span class="setting-value green">Local only</span></div>
           <div class="settings-row"><div><b>Clear local history</b><p>Remove saved video files, render history, and locally stored story drafts. Downloaded copies stay in your Downloads folder.</p></div><button class="danger-button" id="clear-history">Clear history</button></div>
-          <div class="settings-footnote">ShortsForge v0.1.2 • Built with native browser APIs. No external AI or paid API is connected.</div>
+          <div class="settings-footnote">ShortsForge v0.2.0 • Three.js WebGL 3D renderer. 3D engine loads from jsDelivr; no AI or paid API is connected.</div>
         </div>
       </section>
       <footer class="page-footer"><span>SHORTSFORGE STUDIO</span><span>Made for original stories <b>✦</b></span></footer>
