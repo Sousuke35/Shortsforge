@@ -53,12 +53,12 @@ test('Blender render template includes safe project-data injection point', async
 
 test('Kaggle notebook packages the story script and a manual free-session workflow', async () => {
   const { buildKaggleNotebook } = await import('../tools/kaggle-notebook.js');
-  const notebook = buildKaggleNotebook({ title: 'Test Short', scenes: [{ title: 'Opening', duration: 5 }] }, 'PROJECT_DATA_PLACEHOLDER\\nprint("render")');
+  const blenderTemplate = await (await import('node:fs/promises')).readFile(new URL('../tools/blender_render.py', import.meta.url), 'utf8');
+  const notebook = buildKaggleNotebook({ title: 'Test Short', scenes: [{ title: 'Opening', duration: 5 }] }, blenderTemplate);
   assert.equal(notebook.nbformat, 4);
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('apt-get install')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('blender -b --python')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('script_b64 =') && cell.source.join('').includes('base64.b64decode')));
-  const blenderTemplate = await (await import('node:fs/promises')).readFile(new URL('../tools/blender_render.py', import.meta.url), 'utf8');
   const renderCell = notebook.cells.find((cell) => cell.source.join('').includes('blender -b --python'));
   const downloadCell = notebook.cells.at(-1).source.join('');
   const installCell = notebook.cells.find((cell) => cell.source.join('').includes('apt-get install')).source.join('');
