@@ -26,5 +26,6 @@ jobs:
           node --check scene-engine.js
           node --check audio-engine.js
           node --check service-worker.js
+          node --check tools/kaggle-notebook.js
       - name: Compile Python server
         run: python -m py_compile server.py tools/blender_render.py
