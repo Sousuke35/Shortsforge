@@ -296,7 +296,7 @@ async function renderVideo() {
     const mimeType = pickMimeType();
     const firstFrame = currentSceneAt(0);
     if (firstFrame) {
-      setProgress(2, 'Loading rigged 3D characters…');
+      setProgress(2, 'Loading ready-made 3D characters (first load only)…');
       await drawScene(canvas, firstFrame.scene, firstFrame.index, firstFrame.local, 0);
     }
     const audioStream = await audioEngine.ensure();
