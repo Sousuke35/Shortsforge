@@ -28,6 +28,7 @@ async function loadThreeCore() {
 
 try {
   THREE = await loadThreeCore();
+  THREE.Cache.enabled = true;
   const loaderModule = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/loaders/GLTFLoader.js');
   GLTFLoader = loaderModule.GLTFLoader;
 } catch (error) {
@@ -92,12 +93,25 @@ function addCylinder(parent, radiusTop, radiusBottom, height, position, color, s
   return mesh;
 }
 function disposeGroup(group) {
+  const generatedAccessories = [];
   group.traverse((object) => {
+    if (object.userData?.generatedAccessory) {
+      generatedAccessories.push(object);
+      return;
+    }
     if (!object.isMesh || object.userData.sharedAsset) return;
     object.geometry?.dispose();
     if (Array.isArray(object.material)) object.material.forEach((item) => item.dispose());
     else object.material?.dispose();
   });
+  // The GLB scene roots are cached and reused; detach generated add-ons before
+  // disposing them so they do not accumulate or remain attached to old bones.
+  for (const object of generatedAccessories) {
+    object.parent?.remove(object);
+    object.geometry?.dispose();
+    if (Array.isArray(object.material)) object.material.forEach((item) => item.dispose());
+    else object.material?.dispose();
+  }
 }
 
 function addTree(parent, x, z, size = 1, seed = 0) {
