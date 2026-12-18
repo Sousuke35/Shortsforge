@@ -1,4 +1,4 @@
-# ShortsForge v0.4.1 — Kurulum ve kullanım
+# ShortsForge v0.4.2 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -29,9 +29,11 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 ## İlk sürümün sınırları
 
 - Hikâyeler gerçek bir LLM tarafından değil, uygulama içindeki düzenlenebilir İngilizce hikâye şablonlarıyla oluşturulur.
-- Sahne motoru Three.js/WebGL ile CC0 lisanslı iki hazır bloklu GLB karakter kullanır. Karakterler rig'li ve iskeletlidir; idle, walk, run, jump, fall, wave, punch, death, cheer ve dance animasyon klipleri içerir.
-- Karakterler Roblox'un resmî R15 avatarları değildir; bloklu oyun karakteri estetiğindedir.
-- İlk kullanımda yaklaşık 1 MB toplam karakter modeli GitHub/CDN üzerinden indirilir. Tarayıcı önbelleği sonraki kullanımlarda yeniden indirmeyi azaltır.
+- Sahne motoru Three.js/WebGL ile CC0 lisanslı sekiz hazır bloklu GLB karakter kullanır: kahraman, şövalye, büyücü, korsan, astronot, robot, zombi ve prenses. Sahne temasına göre yalnızca gereken iki model indirilir.
+- Karakterlerde idle, walk, run, jump, fall, wave, punch, cheer, dance ve death animasyonları bulunur. Hikâye bağlamına göre animasyon ve ikinci karakter tepkisi seçilir.
+- Gövde kemiğine bağlı küçük kıyafet detayları, saç tutamları ve aksesuarlar eklenmiştir. Kamera sahneler arasında yakın, orta, ikili ve geniş çekimlere geçer.
+- Karakterler Roblox'un resmî R15 avatarları değildir; Roblox-esintili özgün bloklu modellerdir.
+- İlk kullanımda seçilen iki model GitHub/CDN üzerinden indirilir. Tarayıcı ve Three.js önbelleği sonraki kullanımlarda yeniden indirmeyi azaltır.
 - Karakterler Roblox'un resmî modelleri veya Roblox Studio'dan içe aktarılmış rig'ler değildir; özgün Roblox-esintili 3D modellerdir.
 - Three.js sabit sürümü jsDelivr üzerinden yüklendiği için 3D önizleme ve video render sırasında internet bağlantısı gerekir. Tarayıcıda WebGL desteği açık olmalıdır.
 - Otomatik çok karakterli AI TTS, dudak senkronu, Roblox Studio rig'leri, YouTube'a otomatik yükleme ve kanal analizleri henüz yoktur.
