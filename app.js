@@ -1,6 +1,8 @@
 import { createStory, createBlankScene } from './story-engine.js';
 import { drawScene } from './scene-engine.js';
 import { AudioEngine } from './audio-engine.js';
+import { buildKaggleNotebook } from './tools/kaggle-notebook.js';
+import { buildKaggleNotebook } from './tools/kaggle-notebook.js';
 
 const $ = (selector) => document.querySelector(selector);
 const state = {
@@ -429,6 +431,36 @@ async function exportBlenderProject() {
   }
 }
 
+async function exportKaggleNotebook() {
+  if (!state.scenes.length) { showToast('Generate a story before exporting a Kaggle notebook.', 'error'); return; }
+  const button = $('#export-kaggle');
+  button.disabled = true; button.textContent = 'Preparing Kaggle notebook…';
+  try {
+    const response = await fetch('./tools/blender_render.py', { cache: 'no-store' });
+    if (!response.ok) throw new Error('The Blender render template could not be loaded. Refresh the app and try again.');
+    const blenderScript = await response.text();
+    const project = {
+      format: 'shortsforge-blender-project', version: 1,
+      title: $('#video-title').value.trim() || 'ShortsForge story', genre: $('#genre').value, fps: 24, resolution: [720, 1280],
+      scenes: state.scenes.map((scene) => ({
+        title: String(scene.title || '').slice(0, 120), narration: String(scene.narration || '').slice(0, 1000),
+        caption: String(scene.caption || '').slice(0, 90), setting: String(scene.setting || 'neon city').slice(0, 80),
+        duration: Math.max(1, Math.min(30, Number(scene.duration) || 5)), lead: String(scene.lead || 'Hero').slice(0, 40),
+        partner: String(scene.partner || 'Friend').slice(0, 40),
+        mood: ['mystery', 'horror', 'friendship', 'betrayal'].includes(scene.mood) ? scene.mood : 'mystery'
+      }))
+    };
+    const notebook = buildKaggleNotebook(project, blenderScript);
+    const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: 'application/x-ipynb+json;charset=utf-8' });
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'shortsforge-story';
+    link.href = url; link.download = `${slug}-kaggle-render.ipynb`;
+    document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showToast('Kaggle notebook downloaded. Import it into Kaggle Notebooks to render in a free session.');
+  } catch (error) { showToast(error.message || 'Could not export the Kaggle notebook.', 'error'); }
+  finally { button.disabled = false; button.textContent = 'Export Kaggle notebook'; }
+}
+
 // Navigation and primary actions.
 document.querySelectorAll('.nav-item').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
 document.addEventListener('click', (event) => {
@@ -452,6 +484,7 @@ $('#play-preview').addEventListener('click', startPreview);
 $('#restart-preview').addEventListener('click', () => { stopPreview(); state.previewElapsed = 0; state.selectedScene = 0; updatePreviewFrame(); });
 $('#render-video').addEventListener('click', renderVideo);
 $('#export-blender').addEventListener('click', exportBlenderProject);
+$('#export-kaggle').addEventListener('click', exportKaggleNotebook);
 $('#speak-scene').addEventListener('click', speakScene);
 $('#narration-audio').addEventListener('change', (event) => loadAudioFile(event.target.files?.[0]));
 $('#clear-history').addEventListener('click', async () => {
