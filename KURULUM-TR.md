@@ -1,4 +1,4 @@
-# ShortsForge v0.4.2 — Kurulum ve kullanım
+# ShortsForge v0.4.3 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
