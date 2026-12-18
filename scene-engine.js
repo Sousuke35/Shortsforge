@@ -255,10 +255,9 @@ function loadCharacterAsset(id) {
   return promise;
 }
 
-function makeBlockyAvatar(parent, id, name, x, z, scale = 1.55) {
-  const gltf = characterAssets.get(id);
+function makeBlockyAvatar(parent, id, gltf, name, x, z, scale = 1.55) {
   if (!gltf || !gltf.scene) throw new Error('3D character asset is not ready.');
-  const root = gltf.scene.clone(true);
+  const root = gltf.scene;
   root.name = 'ShortsForge_' + id + '_' + String(name).replace(/[^a-z0-9_-]/gi, '_');
   root.position.set(x, 0, z);
   root.scale.setScalar(scale);
@@ -317,12 +316,12 @@ async function buildWorld(runtime, data) {
 
   // Download each small CC0 GLB once. The browser reuses the cached models
   // for later scenes instead of regenerating a new human for every render.
-  await Promise.all([loadCharacterAsset('hero'), loadCharacterAsset('princess')]);
+  const [heroAsset, princessAsset] = await Promise.all([loadCharacterAsset('hero'), loadCharacterAsset('princess')]);
   const lead = String(data.lead || 'Alex');
   const partner = String(data.partner || 'Mia');
   const avatars = [
-    makeBlockyAvatar(stage, 'hero', lead, -0.83, 0.55, 1.55),
-    makeBlockyAvatar(stage, 'princess', partner, 0.83, 0.3, 1.55)
+    makeBlockyAvatar(stage, 'hero', heroAsset, lead, -0.83, 0.55, 1.55),
+    makeBlockyAvatar(stage, 'princess', princessAsset, partner, 0.83, 0.3, 1.55)
   ];
   runtime.avatars = avatars;
 
