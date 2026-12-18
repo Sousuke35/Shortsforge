@@ -1,9 +1,9 @@
 {
   "name": "shortsforge",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A local-first, code-generated story-to-Shorts studio.",
+  "description": "A browser-based 3D block-story Shorts studio.",
   "scripts": {
     "start": "python3 server.py",
     "test": "node --test && python3 -m unittest discover -s tests -p 'test_*.py'"
