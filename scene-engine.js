@@ -343,35 +343,35 @@ function makeBlockyAvatar(parent, id, gltf, name, x, z, scale = 1.55) {
     return mesh;
   };
 
-  if (id === 'hero' || id === 'princess') {
-    // A neat front placket, collar accents and small buttons are kept close
-    // to the torso surface and follow the animated upper-spine bone.
-    addDetailBox(spine, [0.024, 0.31, 0.018], [0, -0.005, 0.112], detailMaterial);
+  if (id === 'hero') {
+    // A jacket placket, collar accents, buttons and pockets follow the upper torso.
+    addDetailBox(spine, [0.022, 0.31, 0.018], [0, -0.005, 0.235], detailMaterial);
     for (let i = 0; i < 3; i++) {
-      addDetailSphere(spine, 0.012, [0.025, 0.095 - i * 0.095, 0.127], accentDetail, [1, 1, 0.55]);
+      addDetailSphere(spine, 0.012, [0.025, 0.095 - i * 0.095, 0.249], accentDetail, [1, 1, 0.55]);
     }
-    addDetailBox(spine, [0.115, 0.025, 0.018], [0, 0.135, 0.11], accentDetail);
+    addDetailBox(spine, [0.115, 0.025, 0.018], [0, 0.135, 0.232], accentDetail);
     for (const side of [-1, 1]) {
-      addDetailBox(spine, [0.09, 0.055, 0.016], [side * 0.145, -0.065, 0.112], darkDetail);
-      addDetailBox(spine, [0.094, 0.012, 0.02], [side * 0.145, -0.032, 0.119], detailMaterial);
+      addDetailBox(spine, [0.09, 0.055, 0.016], [side * 0.145, -0.065, 0.232], darkDetail);
+      addDetailBox(spine, [0.094, 0.012, 0.02], [side * 0.145, -0.032, 0.24], detailMaterial);
     }
   }
   if (id === 'hero' && head) {
-    // Soft low-poly fringe locks add depth to the existing hairstyle.
+    // Short layered fringe locks add a small highlight to the existing hair.
     const hairMaterial = new THREE.MeshStandardMaterial({ color: 0x4c2c20, roughness: 0.9 });
-    for (let i = 0; i < 5; i++) {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.07, 9, 7), hairMaterial);
-      lock.scale.set(0.72, 1.55, 0.72);
-      lock.position.set(-0.14 + i * 0.07, 0.205 + (i % 2) * 0.012, 0.14);
-      lock.rotation.z = (i - 2) * -0.11;
+    for (let i = 0; i < 7; i++) {
+      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.062, 9, 7), hairMaterial);
+      lock.scale.set(0.72, 1.35, 0.72);
+      lock.position.set(-0.22 + i * 0.073, 0.47 + (i % 2) * 0.012, 0.432);
+      lock.rotation.z = (i - 3) * -0.085;
       lock.castShadow = true;
       lock.userData.generatedAccessory = true;
       head.add(lock);
     }
   }
-  if (id === 'princess' && head) {
-    // A light pendant adds a little jewelry detail to the character.
-    addDetailSphere(head, 0.027, [0, -0.16, 0.115], accentDetail, [0.8, 1.15, 0.6]);
+  if (id === 'princess' && spine) {
+    // A small waist ribbon complements the dress without covering its texture.
+    addDetailBox(spine, [0.16, 0.035, 0.026], [0, -0.205, 0.235], accentDetail);
+    addDetailSphere(spine, 0.035, [0, -0.205, 0.255], detailMaterial, [1, 0.8, 0.55]);
   }
 
   return {
