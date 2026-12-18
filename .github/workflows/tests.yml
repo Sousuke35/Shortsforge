@@ -27,4 +27,4 @@ jobs:
           node --check audio-engine.js
           node --check service-worker.js
       - name: Compile Python server
-        run: python -m py_compile server.py
+        run: python -m py_compile server.py tools/blender_render.py
