@@ -1,8 +1,8 @@
-# ShortsForge v0.4.2
+# ShortsForge v0.4.3
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.4.2
+## Included in v0.4.3
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
