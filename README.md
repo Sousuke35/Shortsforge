@@ -28,7 +28,7 @@ Open `http://localhost:8000`. On Windows, `python server.py` is also supported.
 
 Run the project checks with `npm test` (Node.js and Python are required).
 
-For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH before starting the server. If FFmpeg is unavailable or the app is hosted on a static-only service, the export remains WebM. The conversion helper is intended for local use; it does not send videos to a third-party service.
+For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH before starting the server. If FFmpeg is unavailable or the app is hosted on a static-only service, the export remains WebM. The conversion helper accepts requests only from the same device (loopback); remote requests are rejected to prevent public FFmpeg resource abuse. It does not send videos to a third-party service.
 
 ## Important limitations
 

@@ -3,7 +3,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from server import Handler
+from server import Handler, is_loopback_client
 
 
 class LocalServerTests(unittest.TestCase):
@@ -27,6 +27,12 @@ class LocalServerTests(unittest.TestCase):
         result = response.status, response.read(), response.getheader('Content-Type')
         connection.close()
         return result
+
+    def test_ffmpeg_conversion_is_local_only(self):
+        self.assertTrue(is_loopback_client(('127.0.0.1', 12345)))
+        self.assertTrue(is_loopback_client(('::1', 12345)))
+        self.assertFalse(is_loopback_client(('203.0.113.10', 12345)))
+        self.assertFalse(is_loopback_client(('invalid', 12345)))
 
     def test_serves_the_application_shell(self):
         status, body, content_type = self.request('GET', '/')

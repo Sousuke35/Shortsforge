@@ -6,9 +6,20 @@ import shutil
 import subprocess
 import tempfile
 import os
+import ipaddress
 
 ROOT = Path(__file__).resolve().parent
 MAX_UPLOAD = 220 * 1024 * 1024
+
+
+def is_loopback_client(address):
+    """Allow expensive FFmpeg conversion only from this device."""
+    try:
+        host = address[0].split('%', 1)[0]
+        return ipaddress.ip_address(host).is_loopback
+    except (IndexError, ValueError, AttributeError):
+        return False
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -17,6 +28,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.rstrip('/') != '/convert':
             self.send_error(404, 'Unknown endpoint')
+            return
+        if not is_loopback_client(self.client_address):
+            self.send_error(403, 'Remote FFmpeg conversion is disabled; use a local ShortsForge install')
             return
         ffmpeg = shutil.which('ffmpeg')
         if not ffmpeg:
@@ -70,6 +84,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, format, *args):
         print(f'[ShortsForge] {self.address_string()} - {format % args}')
+
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', '8000'))

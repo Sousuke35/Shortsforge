@@ -36,3 +36,5 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 ## Testler
 
 Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür.
+
+**Güvenlik notu:** FFmpeg ile MP4 dönüştürme yalnızca aynı cihazdan (localhost) gelen istekleri kabul eder. Uzak sunucuya kurulan sürümde dönüştürme uç noktası kapalıdır; tarayıcı destekliyorsa doğrudan WebM dışa aktarılır.
