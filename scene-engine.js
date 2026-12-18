@@ -67,9 +67,6 @@ const LIGHTING = {
   friendship: { sky: 0x91d4f6, ground: 0x54a94e, fog: 0xc0e2da, sun: 0xfff3d8 },
   betrayal: { sky: 0x7988b7, ground: 0x3e654c, fog: 0x9294b4, sun: 0xffd5b0 }
 };
-const HAIR_COLORS = [0x38251d, 0x211c1b, 0x70452b, 0x9b6040, 0x302c48, 0xc3a16e];
-const JACKET_COLORS = [0x202b3d, 0x303744, 0x3b2630, 0x253c43, 0x383044];
-const PANTS_COLORS = [0x202b3d, 0x30394b, 0x29343a, 0x34313e];
 
 function seeded(value) {
   let hash = 2166136261;
@@ -493,7 +490,7 @@ function createRuntime(canvas) {
 
 function updateAvatar(avatar, time) {
   const now = Math.max(0, Number(time) || 0);
-  const delta = avatar.lastTime > now ? 0 : Math.min(0.1, Math.max(0, now - avatar.lastTime));
+  const delta = avatar.lastTime > now ? 1 / 30 : Math.min(0.1, Math.max(0, now - avatar.lastTime));
   avatar.lastTime = now;
   avatar.mixer.update(delta);
   avatar.character.update?.(delta);
