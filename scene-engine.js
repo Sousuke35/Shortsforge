@@ -3,8 +3,28 @@ const H = 960;
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js';
 
 let THREE = null;
-let RoundedBoxGeometry = null;
+let ara3d = null;
+let ara3dLoadError = null;
 let engineLoadError = null;
+
+async function loadAra3d() {
+  const sources = [
+    'https://esm.sh/ara3d@0.30.0?external=three',
+    'https://cdn.jsdelivr.net/npm/ara3d@0.30.0/+esm'
+  ];
+  let lastError = null;
+  for (const source of sources) {
+    try {
+      const module = await import(source);
+      if (typeof module.createCharacter === 'function') return module;
+      throw new Error('Ara 3D Gen did not expose createCharacter.');
+    } catch (error) {
+      lastError = error;
+      console.warn('ShortsForge could not load Ara 3D Gen from', source, error);
+    }
+  }
+  throw lastError || new Error('Ara 3D Gen could not be loaded.');
+}
 
 // Load the core renderer independently. Optional geometry helpers must never
 // prevent the entire 3D engine from starting.
@@ -29,12 +49,10 @@ async function loadThreeCore() {
 try {
   THREE = await loadThreeCore();
   try {
-    // Bundle the helper so its internal "three" import is resolved by the CDN,
-    // rather than becoming an unresolved bare module specifier in mobile browsers.
-    const roundedModule = await import('https://esm.sh/three@0.174.0/examples/jsm/geometries/RoundedBoxGeometry.js?bundle');
-    RoundedBoxGeometry = roundedModule.RoundedBoxGeometry || null;
+    ara3d = await loadAra3d();
   } catch (error) {
-    console.warn('Rounded avatar geometry unavailable; using standard 3D boxes.', error);
+    ara3dLoadError = error;
+    console.error('ShortsForge character generator could not load.', error);
   }
 } catch (error) {
   engineLoadError = error;
@@ -49,9 +67,6 @@ const LIGHTING = {
   friendship: { sky: 0x91d4f6, ground: 0x54a94e, fog: 0xc0e2da, sun: 0xfff3d8 },
   betrayal: { sky: 0x7988b7, ground: 0x3e654c, fog: 0x9294b4, sun: 0xffd5b0 }
 };
-const HAIR_COLORS = [0x38251d, 0x211c1b, 0x70452b, 0x9b6040, 0x302c48, 0xc3a16e];
-const JACKET_COLORS = [0x202b3d, 0x303744, 0x3b2630, 0x253c43, 0x383044];
-const PANTS_COLORS = [0x202b3d, 0x30394b, 0x29343a, 0x34313e];
 
 function seeded(value) {
   let hash = 2166136261;
@@ -109,158 +124,6 @@ function disposeGroup(group) {
   });
 }
 
-function addSoftBox(parent, size, position, color, radius = 0.07, options = {}) {
-  const geometry = RoundedBoxGeometry
-    ? new RoundedBoxGeometry(size[0], size[1], size[2], 3, Math.min(radius, ...size.map((value) => value * 0.22)))
-    : new THREE.BoxGeometry(size[0], size[1], size[2]);
-  const mesh = new THREE.Mesh(
-    geometry,
-    typeof color === 'number' || typeof color === 'string' ? material(color, options.roughness ?? 0.82) : color
-  );
-  mesh.position.set(...position);
-  mesh.castShadow = options.castShadow !== false;
-  mesh.receiveShadow = options.receiveShadow !== false;
-  if (options.rotation) mesh.rotation.set(...options.rotation);
-  parent.add(mesh);
-  return mesh;
-}
-
-function makeAvatar(parent, name, shirtColor, jacketColor, x, z, phase, expression = 'neutral') {
-  const root = new THREE.Group();
-  root.position.set(x, 0, z);
-  parent.add(root);
-
-  const seed = seeded(name);
-  const skinTone = [0xf4cfad, 0xe7b58e, 0xc98d68, 0xf0c49b, 0xdba47c][seed % 5];
-  const skin = material(skinTone, 0.76);
-  const hair = material(choose(HAIR_COLORS, seed), 0.88);
-  const jacket = material(jacketColor, 0.88);
-  const shirt = material(shirtColor, 0.86);
-  const pants = material(choose(PANTS_COLORS, seeded(name + '-pants')));
-  const shoe = material(0x171b25, 0.68);
-  const sole = material(0x080b12, 0.82);
-  const dark = material(0x17131a, 0.58);
-  const eyeWhite = material(0xfff8ec, 0.42);
-  const iris = material(seed % 3 === 0 ? 0x5c4636 : 0x292d38, 0.4);
-  const trim = material(0xb8c3cc, 0.42, 0.22);
-  const seam = material(0x111a29, 0.9);
-  const limbs = { arms: [], legs: [], head: null };
-
-  // R15-inspired silhouette: separated legs, torso, shoulder pivots and hands.
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Group();
-    leg.position.set(side * 0.235, 0.98, 0);
-    root.add(leg);
-    addSoftBox(leg, [0.39, 0.88, 0.43], [0, -0.43, 0], pants, 0.075);
-    addSoftBox(leg, [0.42, 0.19, 0.55], [0, -0.91, 0.075], shoe, 0.055);
-    addSoftBox(leg, [0.425, 0.055, 0.54], [0, -1.025, 0.08], sole, 0.025);
-    addSoftBox(leg, [0.405, 0.12, 0.445], [0, -0.1, 0], pants, 0.055);
-    limbs.legs.push(leg);
-  }
-
-  // Torso with a shaped jacket, collar, lapels, zipper, seams and pockets.
-  addSoftBox(root, [1.04, 1.08, 0.53], [0, 1.62, 0], shirt, 0.12);
-  addSoftBox(root, [0.36, 0.94, 0.09], [0, 1.61, 0.31], shirt, 0.035);
-  addSoftBox(root, [0.35, 0.17, 0.12], [0, 2.14, 0.28], skin, 0.045);
-  addSoftBox(root, [0.34, 0.12, 0.1], [0, 2.23, 0.27], jacket, 0.035);
-  for (const side of [-1, 1]) {
-    addSoftBox(root, [0.34, 1.0, 0.13], [side * 0.355, 1.62, 0.31], jacket, 0.055);
-    addSoftBox(root, [0.16, 0.3, 0.035], [side * 0.17, 2.03, 0.385], jacket, 0.025, { rotation: [0, 0, side * -0.2] });
-    addSoftBox(root, [0.25, 0.16, 0.035], [side * 0.35, 1.48, 0.39], jacket, 0.025);
-    addSoftBox(root, [0.26, 0.035, 0.045], [side * 0.35, 1.57, 0.41], seam, 0.012);
-    addSoftBox(root, [0.025, 0.7, 0.025], [side * 0.19, 1.62, 0.397], trim, 0.01);
-  }
-  addSoftBox(root, [0.045, 0.78, 0.035], [0, 1.61, 0.414], trim, 0.012);
-  for (let i = 0; i < 4; i++) addSphere(root, 0.027, [0.055, 1.91 - i * 0.18, 0.438], 0xe0e4e7, [1, 1, 0.42], 8);
-  // Shoulder seams and sleeves.
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.62, 2.0, 0);
-    root.add(arm);
-    addSphere(arm, 0.15, [0, -0.06, 0], jacket, [1, 1, 1], 12);
-    addSoftBox(arm, [0.31, 0.67, 0.36], [0, -0.42, 0], jacket, 0.065);
-    addSoftBox(arm, [0.29, 0.11, 0.37], [0, -0.74, 0], trim, 0.025);
-    addSoftBox(arm, [0.245, 0.23, 0.27], [0, -0.9, 0.015], skin, 0.055);
-    limbs.arms.push(arm);
-  }
-
-  // Neck and softly rounded square head.
-  addSoftBox(root, [0.32, 0.26, 0.3], [0, 2.32, 0], skin, 0.07);
-  const head = new THREE.Group();
-  head.position.set(0, 2.91, 0.015);
-  root.add(head);
-  limbs.head = head;
-  addSoftBox(head, [0.94, 0.91, 0.8], [0, 0, 0], skin, 0.095);
-  addSoftBox(head, [0.13, 0.22, 0.12], [-0.51, -0.03, 0], skin, 0.055);
-  addSoftBox(head, [0.13, 0.22, 0.12], [0.51, -0.03, 0], skin, 0.055);
-  // Cheeks and nose give the face more depth without losing Roblox proportions.
-  // Keep the face clean and flat like a polished Roblox story avatar; avoid protruding toy-like cheeks and nose.
-
-  // Layered eyes: whites, irises, pupils and brows.
-  for (const side of [-1, 1]) {
-    addSphere(head, 0.095, [side * 0.205, 0.055, 0.408], eyeWhite, [0.78, 1.18, 0.32], 16);
-    addSphere(head, 0.061, [side * 0.205, 0.045, 0.438], iris, [0.78, 1.12, 0.28], 14);
-    addSphere(head, 0.032, [side * 0.205, 0.045, 0.455], dark, [0.8, 1.1, 0.3], 12);
-    addSphere(head, 0.018, [side * 0.222, 0.072, 0.467], eyeWhite, [0.8, 1, 0.3], 8);
-    const browTilt = expression === 'sad' || expression === 'worried' ? side * 0.12 : side * -0.035;
-    addSoftBox(head, [0.23, 0.055, 0.055], [side * 0.205, 0.205, 0.414], hair, 0.025, { rotation: [0, 0, browTilt] });
-  }
-  if (expression === 'shocked') {
-    addSphere(head, 0.07, [0, -0.25, 0.432], dark, [0.72, 1.25, 0.3], 14);
-  } else if (expression === 'sad' || expression === 'worried') {
-    addSoftBox(head, [0.25, 0.045, 0.04], [0, -0.25, 0.424], dark, 0.02, { rotation: [0, 0, 0.12] });
-  } else if (expression === 'smile') {
-    addSoftBox(head, [0.25, 0.055, 0.035], [0, -0.24, 0.43], dark, 0.02);
-    addSoftBox(head, [0.13, 0.025, 0.018], [0, -0.27, 0.451], material(0xd66d68), 0.01);
-  } else {
-    addSoftBox(head, [0.22, 0.04, 0.035], [0, -0.25, 0.43], dark, 0.018);
-  }
-
-  // Hair styles are selected deterministically per character; separate locks create a layered silhouette.
-  const hairStyle = seed % 4;
-  addSphere(head, 0.55, [0, 0.43, -0.065], hair, [1.04, 0.63, 1.0], 18);
-  addSoftBox(head, [0.94, 0.18, 0.69], [0, 0.37, -0.015], hair, 0.08);
-  if (hairStyle === 0) {
-    // Swept fringe with individually angled locks.
-    for (let i = 0; i < 7; i++) {
-      const lock = addSoftBox(head, [0.17, 0.18 + (i % 3) * 0.025, 0.16], [-0.39 + i * 0.13, 0.34, 0.36], hair, 0.055);
-      lock.rotation.z = (i - 3) * -0.085;
-      lock.rotation.x = (i % 2 ? -0.08 : 0.08);
-    }
-    addSoftBox(head, [0.16, 0.34, 0.17], [-0.47, 0.12, 0.08], hair, 0.06);
-  } else if (hairStyle === 1) {
-    // Long side hair and layered front bangs.
-    for (const side of [-1, 1]) {
-      addSoftBox(head, [0.22, 0.68, 0.28], [side * 0.43, -0.04, 0.02], hair, 0.09);
-      addSoftBox(head, [0.18, 0.2, 0.16], [side * 0.3, 0.33, 0.37], hair, 0.05, { rotation: [0, 0, side * -0.08] });
-    }
-    for (let i = 0; i < 5; i++) addSoftBox(head, [0.17, 0.19, 0.15], [-0.34 + i * 0.17, 0.34, 0.39], hair, 0.05, { rotation: [0, 0, (i - 2) * -0.08] });
-  } else if (hairStyle === 2) {
-    // Textured swept-back top with a fringe.
-    for (let i = 0; i < 6; i++) {
-      const strand = addSoftBox(head, [0.18, 0.19, 0.16], [-0.4 + i * 0.16, 0.34 + (i % 2) * 0.025, 0.34], hair, 0.055);
-      strand.rotation.z = (i - 2.5) * -0.11;
-    }
-    addSoftBox(head, [0.84, 0.14, 0.58], [0, 0.55, -0.03], hair, 0.065);
-  } else {
-    // Chunky curls / spikes with varied heights.
-    for (let i = 0; i < 9; i++) {
-      const angle = (i / 9) * Math.PI * 2;
-      addSphere(head, 0.19, [Math.cos(angle) * 0.39, 0.42 + (i % 3) * 0.055, Math.sin(angle) * 0.28 - 0.02], hair, [1, 1.1, 0.9], 12);
-    }
-    for (let i = 0; i < 5; i++) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.36 + (i % 2) * 0.12, 7), hair);
-      spike.position.set(-0.3 + i * 0.15, 0.72 + (i % 2) * 0.05, 0.08);
-      spike.rotation.z = (i - 2) * -0.14;
-      spike.castShadow = true;
-      head.add(spike);
-    }
-  }
-
-  // Back hair, neck collar and small silhouette accents.
-  addSoftBox(head, [0.82, 0.35, 0.22], [0, 0.2, -0.39], hair, 0.08);
-  return { root, limbs, phase, x, z, hairStyle };
-}
 
 function addTree(parent, x, z, size = 1, seed = 0) {
   const tree = new THREE.Group();
@@ -399,7 +262,61 @@ function buildCity(stage, night = false) {
   addBox(stage, [70, 0.06, 0.07], [0, 0.03, -1], 0xe7e3c8, { castShadow: false });
 }
 
-function buildWorld(runtime, data) {
+function avatarExpression(text) {
+  if (/shock|surpris|what|impossible|scream|wrong|found/i.test(text)) return 'surprised';
+  if (/sad|alone|sorry|lost|cry|wait/i.test(text)) return 'sad';
+  if (/happy|smile|friend|love|win|good/i.test(text)) return 'happy';
+  if (/angry|mad|furious|betray/i.test(text)) return 'angry';
+  return 'neutral';
+}
+
+function hexColor(value, fallback) {
+  const raw = String(value || '').replace('#', '');
+  return /^[0-9a-f]{6}$/i.test(raw) ? '#' + raw : fallback;
+}
+
+async function makeAraAvatar(parent, name, color, x, z, seed, expression) {
+  if (!ara3d?.createCharacter) throw new Error('Ara 3D Gen is not available. Check the connection and reload.');
+  const mobile = window.matchMedia('(max-width: 520px)').matches;
+  const character = await ara3d.createCharacter({ random: seed }, {
+    animations: ['idle', 'walk', 'run'],
+    detail: mobile ? 'low' : 'medium',
+    colors: { outfit: color, top: color, jacket: color, bottom: '#263248', shoes: '#171b25' }
+  });
+  const group = character.scene;
+  group.name = 'ShortsForge_Ara_' + String(name).replace(/[^a-z0-9_-]/gi, '_');
+  group.position.set(x, 0, z);
+  group.scale.setScalar(1.75);
+  group.rotation.y = x < 0 ? 0.08 : -0.08;
+  parent.add(group);
+
+  const mixer = new THREE.AnimationMixer(group);
+  const actions = {};
+  for (const id of ['idle', 'walk', 'run']) {
+    const clip = character.clip(id);
+    if (clip) {
+      actions[id] = mixer.clipAction(clip);
+      actions[id].enabled = true;
+    }
+  }
+  const initial = actions.idle || Object.values(actions)[0];
+  if (initial) initial.play();
+  character.setExpression?.(expression);
+  return {
+    name, root: group, character, mixer, actions, activeAction: initial,
+    phase: (seed % 100) / 100, x, z, lastTime: 0, action: 'idle',
+    setAction(next) {
+      const target = actions[next] || actions.idle;
+      if (!target || target === this.activeAction) return;
+      target.reset().fadeIn(0.25).play();
+      this.activeAction?.fadeOut(0.25);
+      this.activeAction = target;
+      this.action = next;
+    }
+  };
+}
+
+async function buildWorld(runtime, data) {
   const setting = String(data.setting || 'spawn plaza').toLowerCase();
   const mood = data.mood || 'mystery';
   const lighting = LIGHTING[mood] || LIGHTING.mystery;
@@ -416,24 +333,35 @@ function buildWorld(runtime, data) {
   } else {
     buildForest(stage, mood === 'horror');
   }
+  runtime.scene.add(stage);
+  runtime.stage = stage;
+  runtime.avatars = [];
 
   const lead = String(data.lead || 'Alex');
   const partner = String(data.partner || 'Mia');
-  const baseShirt = Number.parseInt(String(data.accent || '#3b9b68').replace('#', ''), 16);
-  const partnerShirt = mood === 'horror' ? 0x9c314d : mood === 'friendship' ? 0x4d9fae : mood === 'betrayal' ? 0xb96a40 : 0x426ca8;
+  const baseShirt = hexColor(data.accent, '#3b9b68');
+  const moodColors = {
+    horror: '#9c314d', friendship: '#4d9fae', betrayal: '#b96a40', mystery: '#426ca8'
+  };
+  const partnerShirt = moodColors[mood] || moodColors.mystery;
   const actionText = String(data.caption || '') + ' ' + String(data.narration || '');
-  const expression = /shock|surpris|what|impossible|scream|wrong|found/i.test(actionText) ? 'shocked'
-    : /sad|alone|sorry|lost|cry|wait/i.test(actionText) ? 'sad' : 'neutral';
-  const left = makeAvatar(stage, lead, baseShirt, 0x202b3d, -0.83, 0.55, 0.2, expression);
-  const right = makeAvatar(stage, partner, partnerShirt, 0x30303b, 0.83, 0.3, 1.8, expression);
-  if (/fight|run|chase|attack|escape/i.test(actionText)) {
-    left.action = 'run'; right.action = 'run';
-  } else if (/shock|surpris|what|impossible/i.test(actionText)) {
-    left.action = 'shock'; right.action = 'shock';
+  const expression = avatarExpression(actionText);
+  const leadSeed = seeded(lead);
+  const partnerSeed = seeded(partner + '-partner');
+  const results = await Promise.allSettled([
+    makeAraAvatar(stage, lead, baseShirt, -0.83, 0.55, leadSeed, expression),
+    makeAraAvatar(stage, partner, partnerShirt, 0.83, 0.3, partnerSeed, expression)
+  ]);
+  const avatars = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);
+  if (results.some((result) => result.status === 'rejected')) {
+    avatars.forEach((avatar) => avatar.character?.dispose?.());
+    throw results.find((result) => result.status === 'rejected').reason;
   }
-  runtime.scene.add(stage);
-  runtime.stage = stage;
-  runtime.avatars = [left, right];
+  runtime.avatars = avatars;
+
+  const action = /fight|run|chase|attack|escape/i.test(actionText) ? 'run'
+    : /walk|leave|approach|follow/i.test(actionText) ? 'walk' : 'idle';
+  avatars.forEach((avatar) => avatar.setAction(action));
   runtime.cameraTargetY = setting.includes('room') ? 1.72 : 1.82;
   runtime.sceneKey = [data.id, setting, mood, lead, partner, data.accent].join('|');
 }
@@ -559,26 +487,18 @@ function createRuntime(canvas) {
 
   const hud = makeHud(null);
   const runtime = {
-    renderer, scene, camera, sceneKey: '', stage: null, avatars: [],
+    renderer, scene, camera, sceneKey: '', pendingKey: '', pendingBuild: null, stage: null, avatars: [],
     cameraTargetY: 1.8, ...hud, width: canvas.width || W, height: canvas.height || H
   };
   return runtime;
 }
 
-function updateAvatar(avatar, time, sceneIndex) {
-  const wave = time * 3 + avatar.phase + sceneIndex * 0.35;
-  avatar.root.position.y = Math.sin(time * 2.25 + avatar.phase) * 0.025;
-  avatar.root.rotation.y = (avatar.x < 0 ? 0.08 : -0.08) + Math.sin(time * 0.7 + avatar.phase) * 0.045;
-  avatar.limbs.head.rotation.y = Math.sin(time * 1.45 + avatar.phase) * 0.09;
-  avatar.limbs.head.rotation.z = Math.sin(time * 1.15 + avatar.phase) * 0.025;
-  const gesture = avatar.action === 'shock' ? Math.max(0, Math.sin(time * 1.7 + avatar.phase)) * 0.85 : 0;
-  const running = avatar.action === 'run' ? 0.55 : 0.12;
-  avatar.limbs.arms[0].rotation.x = Math.sin(wave) * running - gesture;
-  avatar.limbs.arms[1].rotation.x = -Math.sin(wave) * running - gesture;
-  avatar.limbs.arms[0].rotation.z = -0.05 - gesture * 0.45;
-  avatar.limbs.arms[1].rotation.z = 0.05 + gesture * 0.45;
-  avatar.limbs.legs[0].rotation.x = Math.sin(wave) * (avatar.action === 'run' ? 0.6 : 0.045);
-  avatar.limbs.legs[1].rotation.x = -Math.sin(wave) * (avatar.action === 'run' ? 0.6 : 0.045);
+function updateAvatar(avatar, time) {
+  const now = Math.max(0, Number(time) || 0);
+  const delta = avatar.lastTime > now ? 1 / 30 : Math.min(0.1, Math.max(0, now - avatar.lastTime));
+  avatar.lastTime = now;
+  avatar.mixer.update(delta);
+  avatar.character.update?.(delta);
 }
 
 function drawFallback(canvas, caption) {
@@ -596,22 +516,24 @@ function drawFallback(canvas, caption) {
   if (caption) ctx.fillText(String(caption).slice(0, 54), canvas.width / 2, canvas.height * 0.56);
 }
 
-export function drawScene(canvas, data, sceneIndex = 0, time = 0, totalProgress = 0) {
+export async function prepareScene(canvas, data, sceneIndex = 0) {
+  return drawScene(canvas, data, sceneIndex, 0, 0);
+}
+
+export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalProgress = 0) {
   if (!THREE) {
     drawFallback(canvas, data?.caption);
-    return;
+    throw engineLoadError || new Error('Three.js could not be loaded.');
+  }
+  if (!ara3d) {
+    drawFallback(canvas, data?.caption);
+    throw ara3dLoadError || new Error('Ara 3D Gen could not be loaded.');
   }
 
   let runtime = runtimes.get(canvas);
   if (!runtime) {
-    try {
-      runtime = createRuntime(canvas);
-      runtimes.set(canvas, runtime);
-    } catch (error) {
-      console.error('Could not initialize the ShortsForge WebGL renderer.', error);
-      drawFallback(canvas, data?.caption);
-      return;
-    }
+    runtime = createRuntime(canvas);
+    runtimes.set(canvas, runtime);
   }
 
   const width = canvas.width || W;
@@ -627,14 +549,37 @@ export function drawScene(canvas, data, sceneIndex = 0, time = 0, totalProgress 
   const current = data || {};
   const key = [current.id, current.setting, current.mood, current.lead, current.partner, current.accent].join('|');
   if (runtime.sceneKey !== key) {
-    if (runtime.stage) {
-      runtime.scene.remove(runtime.stage);
-      disposeGroup(runtime.stage);
+    if (runtime.pendingBuild && runtime.pendingKey === key) {
+      await runtime.pendingBuild;
+    } else {
+      if (runtime.stage) {
+        runtime.scene.remove(runtime.stage);
+        runtime.avatars.forEach((avatar) => avatar.character?.dispose?.());
+        disposeGroup(runtime.stage);
+        runtime.stage = null;
+        runtime.avatars = [];
+      }
+      runtime.pendingKey = key;
+      runtime.pendingBuild = buildWorld(runtime, current).catch((error) => {
+        if (runtime.stage) {
+          runtime.scene.remove(runtime.stage);
+          disposeGroup(runtime.stage);
+          runtime.stage = null;
+        }
+        runtime.avatars = [];
+        runtime.sceneKey = '';
+        throw error;
+      });
+      try {
+        await runtime.pendingBuild;
+      } finally {
+        runtime.pendingBuild = null;
+        runtime.pendingKey = '';
+      }
     }
-    buildWorld(runtime, current);
   }
 
-  runtime.avatars.forEach((avatar) => updateAvatar(avatar, Number(time) || 0, sceneIndex));
+  runtime.avatars.forEach((avatar) => updateAvatar(avatar, Number(time) || 0));
   const t = Number(time) || 0;
   runtime.camera.position.x = Math.sin(t * 0.18 + sceneIndex * 0.12) * 0.12;
   runtime.camera.position.y = 4.05 + Math.sin(t * 0.24) * 0.035;

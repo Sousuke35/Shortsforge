@@ -142,7 +142,7 @@ function currentSceneAt(seconds) {
 }
 function updatePreviewFrame() {
   if (!state.scenes.length) {
-    drawScene(canvas, { mood: 'mystery', setting: 'neon city', caption: '' }, 0, 0, 0);
+    drawScene(canvas, { mood: 'mystery', setting: 'neon city', caption: '' }, 0, 0, 0).catch((error) => console.warn('3D preview is waiting for its character engine.', error));
     $('#stage-caption').textContent = 'Your story will appear here.';
     $('#preview-scene-label').textContent = 'Waiting for story';
     $('#preview-time').textContent = '00:00 / 00:00';
@@ -152,7 +152,7 @@ function updatePreviewFrame() {
   const active = currentSceneAt(state.previewing ? state.previewElapsed : getSceneStart(state.selectedScene));
   if (!active) return;
   const total = getTotalDuration();
-  drawScene(canvas, active.scene, active.index, active.local, state.previewing ? state.previewElapsed / total : 0);
+  drawScene(canvas, active.scene, active.index, active.local, state.previewing ? state.previewElapsed / total : 0).catch((error) => showToast(error.message || '3D characters could not be loaded.', 'error'));
   $('#stage-caption').textContent = active.scene.caption || active.scene.title;
   $('#preview-scene-label').textContent = `Scene ${active.index + 1} / ${state.scenes.length} · ${active.scene.title}`;
   $('#preview-time').textContent = `${formatTime(state.previewing ? state.previewElapsed : getSceneStart(state.selectedScene))} / ${formatTime(total)}`;
@@ -294,6 +294,11 @@ async function renderVideo() {
   let recorder; let stream; let chunks = [];
   try {
     const mimeType = pickMimeType();
+    const firstFrame = currentSceneAt(0);
+    if (firstFrame) {
+      setProgress(2, 'Loading rigged 3D characters…');
+      await drawScene(canvas, firstFrame.scene, firstFrame.index, firstFrame.local, 0);
+    }
     const audioStream = await audioEngine.ensure();
     const canvasStream = canvas.captureStream(renderFps);
     stream = new MediaStream([...canvasStream.getVideoTracks(), ...audioEngine.getAudioTracks()]);
@@ -301,7 +306,8 @@ async function renderVideo() {
     const totalDuration = getTotalDuration();
     const renderStart = performance.now();
     let lastRenderedScene = -1;
-    const tick = () => {
+    let renderError = null;
+    const tick = async () => {
       const elapsed = Math.min(totalDuration, (performance.now() - renderStart) / 1000);
       const active = currentSceneAt(elapsed);
       if (active) {
@@ -309,7 +315,13 @@ async function renderVideo() {
           if (lastRenderedScene >= 0) audioEngine.playTransition(active.index);
           lastRenderedScene = active.index;
         }
-        drawScene(canvas, active.scene, active.index, active.local, elapsed / totalDuration);
+        try {
+          await drawScene(canvas, active.scene, active.index, active.local, elapsed / totalDuration);
+        } catch (error) {
+          renderError = error;
+          if (recorder.state === 'recording') recorder.stop();
+          return;
+        }
         $('#stage-caption').textContent = active.scene.caption || active.scene.title;
         const percent = elapsed / totalDuration * 100;
         setProgress(percent, `Rendering scene ${active.index + 1} of ${state.scenes.length}…`);
@@ -327,6 +339,7 @@ async function renderVideo() {
     if (audioPlayer.src) await audioEngine.startNarration();
     requestAnimationFrame(tick);
     const rawBlob = await finished;
+    if (renderError) throw renderError;
     stream.getTracks().forEach((track) => track.stop());
     audioEngine.stop();
     setProgress(96, rawBlob.type.includes('mp4') ? 'Finalizing MP4…' : 'Checking for local MP4 conversion…');
