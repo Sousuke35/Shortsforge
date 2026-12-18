@@ -1,20 +1,22 @@
-# ShortsForge v0.1.2
+# ShortsForge v0.2.0
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.1.2
+## Included in v0.2.0
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
 - Built-in story templates for mystery, horror, friendship, and betrayal.
 - 30, 45, and 60-second story setups with editable scene titles, narration, and captions.
-- Animated block-style characters and environments drawn locally with Canvas 2D.
+- Real-time WebGL 3D scenes powered by Three.js, with block-style avatars, layered hair, faces, clothing, animated limbs, perspective cameras, directional lighting, and shadows.
+- Forest, school hallway, bedroom, and city environments assembled from 3D geometry.
+- Captions and progress graphics composited into the 3D render so they remain in exported videos.
 - Preview playback and English voice preview using voices installed in the browser/device.
 - Optional MP3/WAV/OGG narration upload, mixed with generated ambient music and scene-transition tones in the export.
 - Local browser recording, 540 × 960 at 24 FPS on compact screens and 720 × 1280 at 30 FPS on larger screens.
 - Rendered video files stored in IndexedDB where browser storage permits; titles and render metadata are also kept locally. Saved videos can be downloaded again or removed from the library.
 - MP4 conversion through the included Python helper when FFmpeg is installed; otherwise a supported browser format (normally WebM) is downloaded.
-- Offline app shell through a service worker.
+- Same-origin app shell cached through a service worker. The Three.js engine is loaded from jsDelivr, so an internet connection is required to load the 3D renderer.
 
 ## Run locally
 
@@ -33,7 +35,8 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 ## Important limitations
 
 - Story generation uses included editable templates, not a hosted language model. The story text is English in this first version.
-- The scenes are custom Canvas 2D pseudo-3D drawings inspired by block-style games, not full 3D Roblox assets or a 3D game engine.
+- The scene renderer is real-time 3D WebGL, using original block-style characters and environments built from geometry. It is Roblox-inspired, but it does not load official Roblox assets, Roblox Studio places, or custom imported character rigs.
+- Three.js is loaded from the pinned jsDelivr CDN URL. If that CDN is unreachable or WebGL is unavailable, the 3D preview cannot initialize.
 - Browser speech synthesis is a preview feature only. Browsers do not provide a reliable way to capture those voices into the canvas recording. To include narration, upload an audio file you have the right to use.
 - No AI voice cloning, automatic multi-character TTS, lip-sync, user-uploaded 3D rigs, YouTube publishing, or channel analytics are included yet.
 - IndexedDB is subject to the browser's storage quota and may be cleared by the user or browser. If video storage is full, the immediate download still works but a reusable local-library copy may not be saved.
@@ -45,7 +48,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 - `styles.css` — responsive dark theme
 - `app.js` — interactions, preview, video rendering, browser storage
 - `story-engine.js` — story templates and scene setup
-- `scene-engine.js` — canvas character and environment rendering
+- `scene-engine.js` — Three.js WebGL scene, avatars, environment, camera animation, and video-safe caption overlay
 - `audio-engine.js` — generated ambient audio and narration mixing
 - `server.py` — static server and optional local FFmpeg conversion endpoint
 - `service-worker.js` — offline app shell
