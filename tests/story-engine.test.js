@@ -41,3 +41,12 @@ test('creates a complete editable blank scene', () => {
   assert.ok(scene.caption.length > 0);
   assert.ok(scene.duration > 0);
 });
+
+test('Blender render template includes safe project-data injection point', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const template = await readFile(new URL('../tools/blender_render.py', import.meta.url), 'utf8');
+  assert.match(template, /PROJECT_DATA = None  # PROJECT_DATA_PLACEHOLDER/);
+  assert.match(template, /bpy\.ops\.render\.render\(animation=True\)/);
+  assert.match(template, /resolution_y = 1280/);
+  assert.match(template, /ffmpeg\.codec = 'H264'/);
+});
