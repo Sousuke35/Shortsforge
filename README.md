@@ -1,16 +1,16 @@
-# ShortsForge v0.4.0
+# ShortsForge v0.4.1
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.4.0
+## Included in v0.4.1
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
 - Built-in story templates for mystery, horror, friendship, and betrayal.
 - 30, 45, and 60-second story setups with editable scene titles, narration, and captions.
-- Real-time WebGL 3D scenes powered by Three.js and Ara 3D Gen's open-source character library. Rigged, skinned 3D characters are generated on the device with facial expressions, PBR clothing/hair, and idle/walk/run animation clips.
-- Character creation is awaited before video capture, so the exported video includes the generated 3D models rather than a loading placeholder.
-- Ara character data is fetched from its public CDN; the app itself remains static-hosting compatible and does not require a server-side character-generation API.
+- Real-time WebGL 3D scenes powered by Three.js and two lightweight, rigged blocky GLB characters from the CC0 Free Low-Poly Characters pack. The models include idle, walk, run, jump, fall, wave, punch, death, cheer, and dance clips.
+- The two character models are downloaded once from public GitHub/CDN mirrors and cached by the browser; later scenes reuse the same assets instead of generating characters on every render.
+- The character asset pack is CC0 1.0, so commercial use and modification are permitted without attribution.
 - Forest, school hallway, bedroom, and city environments assembled from 3D geometry.
 - Captions and progress graphics composited into the 3D render so they remain in exported videos.
 - Preview playback and English voice preview using voices installed in the browser/device.
@@ -37,7 +37,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 ## Important limitations
 
 - Story generation uses included editable templates, not a hosted language model. The story text is English in this first version.
-- The scene renderer uses Ara 3D Gen's original rigged human characters, not official Roblox avatars or Roblox Studio assets. The characters are not Roblox R15 models; the visual style can be customized separately.
+- The scene renderer uses original CC0 blocky game characters, not official Roblox avatars or Roblox Studio assets. Their proportions are stylized and toy-like, not exact Roblox R15 models.
 - Three.js is loaded from the pinned jsDelivr CDN URL. If that CDN is unreachable or WebGL is unavailable, the 3D preview cannot initialize.
 - Browser speech synthesis is a preview feature only. Browsers do not provide a reliable way to capture those voices into the canvas recording. To include narration, upload an audio file you have the right to use.
 - No AI voice cloning, automatic multi-character TTS, lip-sync, user-uploaded 3D rigs, YouTube publishing, or channel analytics are included yet.
@@ -50,7 +50,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 - `styles.css` — responsive dark theme
 - `app.js` — interactions, preview, video rendering, browser storage
 - `story-engine.js` — story templates and scene setup
-- `scene-engine.js` — Three.js WebGL scene, Ara 3D Gen character loading/animation, environment, camera animation, and video-safe caption overlay
+- `scene-engine.js` — Three.js WebGL scene, cached GLB character loading/animation, environment, camera animation, and video-safe caption overlay
 - `audio-engine.js` — generated ambient audio and narration mixing
 - `server.py` — static server and optional local FFmpeg conversion endpoint
 - `service-worker.js` — offline app shell
