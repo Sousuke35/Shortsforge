@@ -5,16 +5,40 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module
 let THREE = null;
 let RoundedBoxGeometry = null;
 let engineLoadError = null;
+
+// Load the core renderer independently. Optional geometry helpers must never
+// prevent the entire 3D engine from starting.
+async function loadThreeCore() {
+  const sources = [
+    THREE_URL,
+    'https://unpkg.com/three@0.174.0/build/three.module.js',
+    'https://esm.sh/three@0.174.0/build/three.module.js'
+  ];
+  let lastError = null;
+  for (const source of sources) {
+    try {
+      return await import(source);
+    } catch (error) {
+      lastError = error;
+      console.warn('ShortsForge could not load Three.js from', source, error);
+    }
+  }
+  throw lastError || new Error('No Three.js CDN could be reached.');
+}
+
 try {
-  const [threeModule, roundedModule] = await Promise.all([
-    import(THREE_URL),
-    import('https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/geometries/RoundedBoxGeometry.js')
-  ]);
-  THREE = threeModule;
-  RoundedBoxGeometry = roundedModule.RoundedBoxGeometry;
+  THREE = await loadThreeCore();
+  try {
+    // Bundle the helper so its internal "three" import is resolved by the CDN,
+    // rather than becoming an unresolved bare module specifier in mobile browsers.
+    const roundedModule = await import('https://esm.sh/three@0.174.0/examples/jsm/geometries/RoundedBoxGeometry.js?bundle');
+    RoundedBoxGeometry = roundedModule.RoundedBoxGeometry || null;
+  } catch (error) {
+    console.warn('Rounded avatar geometry unavailable; using standard 3D boxes.', error);
+  }
 } catch (error) {
   engineLoadError = error;
-  console.error('ShortsForge 3D engine could not load. Check the internet connection and reload.', error);
+  console.error('ShortsForge 3D engine could not load from the available CDNs.', error);
 }
 
 const runtimes = new WeakMap();
