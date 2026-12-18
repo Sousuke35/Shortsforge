@@ -11,7 +11,9 @@ export function buildKaggleNotebook(project, blenderScript) {
     ] },
     { cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: [
       '# Install Blender and FFmpeg in this temporary Kaggle session.\n',
-      '!apt-get update -qq && apt-get install -y blender ffmpeg'
+      '!apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg\n',
+      '!blender --version | head -n 2\n',
+      '!ffmpeg -version | head -n 1'
     ] },
     { cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: [
       'import base64, pathlib\n',
@@ -29,7 +31,9 @@ export function buildKaggleNotebook(project, blenderScript) {
       'video = Path("/kaggle/working/shortsforge-render.mp4")\n',
       'if not video.exists():\n',
       '    raise FileNotFoundError("Render did not create shortsforge-render.mp4. Check the Blender cell output.")\n',
-      'print(f"Ready to download: {video} ({video.stat().st_size / 1024 / 1024:.1f} MB)")'
+      'print(f"Ready to download: {video} ({video.stat().st_size / 1024 / 1024:.1f} MB)")\n',
+      'from IPython.display import FileLink, display\n',
+      'display(FileLink(str(video)))'
     ] }
   ];
   return { cells, metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' }, language_info: { name: 'python', version: '3' } }, nbformat: 4, nbformat_minor: 5 };
