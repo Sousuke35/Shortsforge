@@ -1,4 +1,4 @@
-# ShortsForge v0.4.3 — Kurulum ve kullanım
+# ShortsForge v0.5.0 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -8,6 +8,14 @@
 4. Tarayıcıda `http://localhost:8000` adresini aç.
 5. Hikâye türü ve süreyi seç. `Generate story` ile sahneleri oluştur. Review first modunda metinleri düzenle; Auto modunda hikâye oluşturulunca video render işlemi otomatik başlar.
 6. Önizlemeyi oynat, gerekirse sahne ekle/sil ve `Generate video` ile videoyu dışa aktar.
+
+## Ücretsiz Blender dışa aktarımı
+
+1. Hikâyeni oluşturup sahneleri düzenle.
+2. `Export Blender project` düğmesine bas. Telefonda Python dosyası indirilebilir; ancak Blender render işlemini çalıştırmak için Blender 3.6+ kurulu bir bilgisayar gerekir.
+3. İndirilen `*-blender-render.py` dosyasını Blender kurulu bilgisayara aktar.
+4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Betik `.blend` proje dosyası ve H.264 MP4 üretir.
+5. Bu, ücretsiz yerel Blender aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
 
 ## Video ve yerel kütüphane
 
