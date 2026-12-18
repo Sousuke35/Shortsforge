@@ -346,6 +346,8 @@ function makeHud(runtime) {
   texture.generateMipmaps = false;
   const hudScene = new THREE.Scene();
   const hudCamera = new THREE.OrthographicCamera(0, W, H, 0, -5, 5);
+  hudCamera.position.set(W / 2, H / 2, 5);
+  hudCamera.lookAt(W / 2, H / 2, 0);
   const hudMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false });
   const hud = new THREE.Mesh(new THREE.PlaneGeometry(W, H), hudMaterial);
   hud.position.set(W / 2, H / 2, 0);
@@ -423,6 +425,7 @@ function createRuntime(canvas) {
     preserveDrawingBuffer: true
   });
   renderer.setPixelRatio(1);
+  renderer.autoClear = false;
   renderer.setSize(canvas.width || W, canvas.height || H, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
