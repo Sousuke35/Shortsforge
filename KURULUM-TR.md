@@ -1,4 +1,4 @@
-# ShortsForge — Kurulum ve kullanım
+# ShortsForge v0.2.0 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -29,8 +29,10 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 ## İlk sürümün sınırları
 
 - Hikâyeler gerçek bir LLM tarafından değil, uygulama içindeki düzenlenebilir İngilizce hikâye şablonlarıyla oluşturulur.
-- Karakterler Roblox oyununun gerçek modelleri değildir; Canvas 2D ile çizilmiş, Roblox esintili blok karakterlerdir.
-- Otomatik çok karakterli AI TTS, dudak senkronu, tam 3D rig animasyonu, YouTube'a otomatik yükleme ve kanal analizleri ilk sürümde yoktur.
+- Sahne motoru artık Three.js/WebGL ile gerçek 3D geometri üretir. Blok karakterlerde ayrı saç, yüz, kıyafet, kol ve bacak parçaları; sahnelerde perspektif kamera, ışık ve gölgeler bulunur.
+- Karakterler Roblox'un resmî modelleri veya Roblox Studio'dan içe aktarılmış rig'ler değildir; özgün Roblox-esintili 3D modellerdir.
+- Three.js sabit sürümü jsDelivr üzerinden yüklendiği için 3D önizleme ve video render sırasında internet bağlantısı gerekir. Tarayıcıda WebGL desteği açık olmalıdır.
+- Otomatik çok karakterli AI TTS, dudak senkronu, Roblox Studio rig'leri, YouTube'a otomatik yükleme ve kanal analizleri henüz yoktur.
 - Proje ücretsiz ve yerel çalışacak şekilde tasarlanmıştır. Video ve taslaklar bu uygulamanın yerel tarayıcı depolamasında tutulur.
 
 ## Testler
