@@ -287,7 +287,7 @@ function makeBlockyAvatar(parent, id, gltf, name, x, z, scale = 1.55) {
 
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
-  for (const clipName of ['idle', 'walk', 'run', 'jump', 'wave', 'cheer', 'dance', 'punch', 'death']) {
+  for (const clipName of ['idle', 'walk', 'run', 'jump', 'fall', 'wave', 'cheer', 'dance', 'punch', 'death']) {
     const clip = THREE.AnimationClip.findByName(gltf.animations || [], clipName);
     if (clip) actions[clipName] = mixer.clipAction(clip);
   }
