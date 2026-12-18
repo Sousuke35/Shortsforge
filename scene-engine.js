@@ -239,6 +239,12 @@ function buildCity(stage, night = false) {
 
 const CHARACTER_ASSETS = {
   hero: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb',
+  knight: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_03_knight.glb',
+  wizard: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_05_wizard.glb',
+  pirate: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_06_pirate.glb',
+  astronaut: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_07_astronaut.glb',
+  robot: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_08_robot.glb',
+  zombie: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_09_zombie.glb',
   princess: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_19_princess.glb'
 };
 
@@ -293,18 +299,94 @@ function makeBlockyAvatar(parent, id, gltf, name, x, z, scale = 1.55) {
   }
   const initial = actions.idle || Object.values(actions)[0];
   if (initial) initial.play();
+
+  // Small, bone-attached finishing details make stock blocky models feel
+  // closer to polished story avatars without changing their rig or skin mesh.
+  const spine = root.getObjectByName('mixamorig:Spine2');
+  const head = root.getObjectByName('mixamorig:Head');
+  const detailMaterial = new THREE.MeshStandardMaterial({ color: 0xd7dce5, roughness: 0.62, metalness: 0.12 });
+  const darkDetail = new THREE.MeshStandardMaterial({ color: 0x202a3b, roughness: 0.86 });
+  const accentDetail = new THREE.MeshStandardMaterial({ color: id === 'princess' ? 0xf0c45c : 0x9fc4de, roughness: 0.5, metalness: 0.08 });
+  const addDetailBox = (bone, size, position, mat, rotation = [0, 0, 0]) => {
+    if (!bone) return null;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+    mesh.position.set(...position);
+    mesh.rotation.set(...rotation);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.generatedAccessory = true;
+    bone.add(mesh);
+    return mesh;
+  };
+  const addDetailSphere = (bone, radius, position, mat, scale = [1, 1, 1]) => {
+    if (!bone) return null;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), mat);
+    mesh.position.set(...position);
+    mesh.scale.set(...scale);
+    mesh.castShadow = true;
+    mesh.userData.generatedAccessory = true;
+    bone.add(mesh);
+    return mesh;
+  };
+
+  if (id === 'hero' || id === 'princess') {
+    // A neat front placket, collar accents and small buttons are kept close
+    // to the torso surface and follow the animated upper-spine bone.
+    addDetailBox(spine, [0.024, 0.31, 0.018], [0, -0.005, 0.112], detailMaterial);
+    for (let i = 0; i < 3; i++) {
+      addDetailSphere(spine, 0.012, [0.025, 0.095 - i * 0.095, 0.127], accentDetail, [1, 1, 0.55]);
+    }
+    addDetailBox(spine, [0.115, 0.025, 0.018], [0, 0.135, 0.11], accentDetail);
+    for (const side of [-1, 1]) {
+      addDetailBox(spine, [0.09, 0.055, 0.016], [side * 0.145, -0.065, 0.112], darkDetail);
+      addDetailBox(spine, [0.094, 0.012, 0.02], [side * 0.145, -0.032, 0.119], detailMaterial);
+    }
+  }
+  if (id === 'hero' && head) {
+    // Soft low-poly fringe locks add depth to the existing hairstyle.
+    const hairMaterial = new THREE.MeshStandardMaterial({ color: 0x4c2c20, roughness: 0.9 });
+    for (let i = 0; i < 5; i++) {
+      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.07, 9, 7), hairMaterial);
+      lock.scale.set(0.72, 1.55, 0.72);
+      lock.position.set(-0.14 + i * 0.07, 0.205 + (i % 2) * 0.012, 0.14);
+      lock.rotation.z = (i - 2) * -0.11;
+      lock.castShadow = true;
+      lock.userData.generatedAccessory = true;
+      head.add(lock);
+    }
+  }
+  if (id === 'princess' && head) {
+    // A light pendant adds a little jewelry detail to the character.
+    addDetailSphere(head, 0.027, [0, -0.16, 0.115], accentDetail, [0.8, 1.15, 0.6]);
+  }
+
   return {
     name, root, mixer, actions, activeAction: initial,
     lastTime: 0, action: 'idle',
     setAction(next) {
       const target = actions[next] || actions.idle || initial;
       if (!target || target === this.activeAction) return;
-      target.reset().fadeIn(0.2).play();
-      this.activeAction?.fadeOut(0.2);
+      target.reset().fadeIn(0.24).play();
+      this.activeAction?.fadeOut(0.24);
       this.activeAction = target;
       this.action = next;
     }
   };
+}
+
+function chooseCharacterPair(setting, mood, actionText) {
+  const context = (setting + ' ' + mood + ' ' + actionText).toLowerCase();
+  if (/space|astronaut|alien|galaxy|rocket|robot|sci[- ]?fi/.test(context)) return ['astronaut', 'robot'];
+  if (/medieval|castle|kingdom|wizard|magic|fantasy|dragon/.test(context)) return ['knight', 'wizard'];
+  if (/pirate|ship|ocean|treasure|sailor/.test(context)) return ['pirate', 'hero'];
+  if (/zombie|undead|haunted|monster|horror/.test(context) || mood === 'horror') return ['zombie', 'hero'];
+  return ['hero', 'princess'];
+}
+
+function sceneIndexShot(data) {
+  const text = String(data?.setting || '').toLowerCase();
+  if (/room|bedroom|house|school|hall/.test(text)) return 'medium';
+  return 'cinematic';
 }
 
 async function buildWorld(runtime, data) {
@@ -333,18 +415,32 @@ async function buildWorld(runtime, data) {
   const [heroAsset, princessAsset] = await Promise.all([loadCharacterAsset('hero'), loadCharacterAsset('princess')]);
   const lead = String(data.lead || 'Alex');
   const partner = String(data.partner || 'Mia');
+  const actionText = String(data.caption || '') + ' ' + String(data.narration || '') + ' ' + String(data.title || '');
+  const pair = chooseCharacterPair(setting, mood, actionText);
+  const [leadAsset, partnerAsset] = await Promise.all([
+    loadCharacterAsset(pair[0]),
+    loadCharacterAsset(pair[1])
+  ]);
   const avatars = [
-    makeBlockyAvatar(stage, 'hero', heroAsset, lead, -0.83, 0.55, 1.55),
-    makeBlockyAvatar(stage, 'princess', princessAsset, partner, 0.83, 0.3, 1.55)
+    makeBlockyAvatar(stage, pair[0], leadAsset, lead, -0.83, 0.55, pair[0] === 'princess' ? 1.45 : 1.55),
+    makeBlockyAvatar(stage, pair[1], partnerAsset, partner, 0.83, 0.3, pair[1] === 'princess' ? 1.45 : 1.55)
   ];
   runtime.avatars = avatars;
 
-  const actionText = String(data.caption || '') + ' ' + String(data.narration || '');
-  const action = /fight|run|chase|attack|escape/i.test(actionText) ? 'run'
+  const action = /fight|punch|attack|hit|slap/i.test(actionText) ? 'punch'
+    : /run|chase|escape|rush/i.test(actionText) ? 'run'
+    : /jump|shock|surpris|scream|impossible/i.test(actionText) ? 'jump'
+    : /wave|hello|hi there/i.test(actionText) ? 'wave'
+    : /cheer|victory|win|success|congrat/i.test(actionText) ? 'cheer'
+    : /dance|party/i.test(actionText) ? 'dance'
+    : /fall|slip|trip/i.test(actionText) ? 'fall'
+    : /die|death|dead/i.test(actionText) ? 'death'
     : /walk|leave|approach|follow/i.test(actionText) ? 'walk' : 'idle';
-  avatars.forEach((avatar) => avatar.setAction(action));
-  runtime.cameraTargetY = setting.includes('room') ? 1.72 : 1.82;
-  runtime.sceneKey = [data.id, setting, mood, lead, partner, data.accent].join('|');
+  avatars[0].setAction(action);
+  avatars[1].setAction(action === 'punch' ? 'run' : action === 'run' ? 'walk' : action === 'jump' ? 'wave' : 'idle');
+  runtime.cameraTargetY = setting.includes('room') ? 1.62 : 1.72;
+  runtime.cameraShot = sceneIndexShot(data);
+  runtime.sceneKey = [data.id, setting, mood, lead, partner, data.accent, pair.join('-')].join('|');
 }
 
 function makeHud(runtime) {
@@ -560,10 +656,20 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
 
   runtime.avatars.forEach((avatar) => updateAvatar(avatar, Number(time) || 0));
   const t = Number(time) || 0;
-  runtime.camera.position.x = Math.sin(t * 0.18 + sceneIndex * 0.12) * 0.12;
-  runtime.camera.position.y = 4.05 + Math.sin(t * 0.24) * 0.035;
-  runtime.camera.position.z = 10.5 - Math.sin(t * 0.16) * 0.12;
-  runtime.camera.lookAt(Math.sin(t * 0.12) * 0.08, runtime.cameraTargetY, 0);
+  // Rotate through story-friendly cinematic framings while keeping both
+  // characters inside the 9:16 frame.
+  const shot = ['medium', 'close', 'two-shot', 'wide'][Math.abs(Number(sceneIndex) || 0) % 4];
+  const shotSettings = {
+    medium: { x: 0, y: 3.65, z: 8.9, target: 1.55 },
+    close: { x: -0.4, y: 3.35, z: 7.35, target: 1.68 },
+    'two-shot': { x: 0.35, y: 3.9, z: 9.6, target: 1.62 },
+    wide: { x: 0, y: 4.6, z: 12.2, target: 1.78 }
+  }[shot];
+  const drift = Math.sin(t * 0.38 + sceneIndex * 0.55);
+  runtime.camera.position.x = shotSettings.x + drift * (shot === 'close' ? 0.08 : 0.18);
+  runtime.camera.position.y = shotSettings.y + Math.sin(t * 0.55) * 0.045;
+  runtime.camera.position.z = shotSettings.z - Math.sin(t * 0.3) * 0.16;
+  runtime.camera.lookAt(Math.sin(t * 0.16) * 0.11, shotSettings.target, 0);
 
   updateHud(runtime, current.caption || '', totalProgress);
   runtime.renderer.clear(true, true, true);
