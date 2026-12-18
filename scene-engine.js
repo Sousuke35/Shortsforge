@@ -431,7 +431,7 @@ async function buildWorld(runtime, data) {
   ]);
   const avatars = [
     makeBlockyAvatar(stage, pair[0], leadAsset, lead, -0.83, 0.55, pair[0] === 'princess' ? 1.45 : 1.55),
-    makeBlockyAvatar(stage, pair[1], partnerAsset, partner, 0.83, 0.3, pair[1] === 'princess' ? 1.45 : 1.55)
+    makeBlockyAvatar(stage, pair[1], partnerAsset, partner, 0.83, 0.3, pair[1] === 'princess' ? 1.32 : 1.55)
   ];
   runtime.avatars = avatars;
 
@@ -666,17 +666,18 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
   // Rotate through story-friendly cinematic framings while keeping both
   // characters inside the 9:16 frame.
   const shot = ['medium', 'close', 'two-shot', 'wide'][Math.abs(Number(sceneIndex) || 0) % 4];
+  const closeTargetX = sceneIndex % 2 === 0 ? -0.83 : 0.83;
   const shotSettings = {
-    medium: { x: 0, y: 3.65, z: 8.9, target: 1.55 },
-    close: { x: -0.4, y: 3.35, z: 7.35, target: 1.68 },
-    'two-shot': { x: 0.35, y: 3.9, z: 9.6, target: 1.62 },
-    wide: { x: 0, y: 4.6, z: 12.2, target: 1.78 }
+    medium: { x: 0, y: 3.65, z: 8.9, target: 1.55, targetX: 0 },
+    close: { x: closeTargetX * 0.72, y: 3.25, z: 5.45, target: 1.48, targetX: closeTargetX },
+    'two-shot': { x: 0.35, y: 3.9, z: 9.6, target: 1.62, targetX: 0 },
+    wide: { x: 0, y: 4.6, z: 12.2, target: 1.78, targetX: 0 }
   }[shot];
   const drift = Math.sin(t * 0.38 + sceneIndex * 0.55);
-  runtime.camera.position.x = shotSettings.x + drift * (shot === 'close' ? 0.08 : 0.18);
+  runtime.camera.position.x = shotSettings.x + drift * (shot === 'close' ? 0.045 : 0.18);
   runtime.camera.position.y = shotSettings.y + Math.sin(t * 0.55) * 0.045;
   runtime.camera.position.z = shotSettings.z - Math.sin(t * 0.3) * 0.16;
-  runtime.camera.lookAt(Math.sin(t * 0.16) * 0.11, shotSettings.target, 0);
+  runtime.camera.lookAt(shotSettings.targetX + Math.sin(t * 0.16) * 0.055, shotSettings.target, 0);
 
   updateHud(runtime, current.caption || '', totalProgress);
   runtime.renderer.clear(true, true, true);
