@@ -26,5 +26,5 @@ jobs:
             echo "No source changes to commit."
             exit 0
           fi
-          git commit -m "Add ShortsForge v0.1.1 source"
+          git commit -m "Add ShortsForge v0.1.2 source"
           git push
