@@ -435,17 +435,17 @@ async function buildWorld(runtime, data) {
   ];
   runtime.avatars = avatars;
 
-  const action = /fight|punch|attack|hit|slap/i.test(actionText) ? 'punch'
+  const action = /fight|punch|attack|hit|slap|angry|furious|furious/i.test(actionText) ? 'punch'
     : /run|chase|escape|rush/i.test(actionText) ? 'run'
-    : /jump|shock|surpris|scream|impossible/i.test(actionText) ? 'jump'
-    : /wave|hello|hi there/i.test(actionText) ? 'wave'
-    : /cheer|victory|win|success|congrat/i.test(actionText) ? 'cheer'
+    : /jump|shock|surpris|scream|impossible|what happened/i.test(actionText) ? 'jump'
+    : /wave|hello|hi there|welcome/i.test(actionText) ? 'wave'
+    : /cheer|victory|win|success|congrat|happy|excited|celebrate/i.test(actionText) ? 'cheer'
     : /dance|party/i.test(actionText) ? 'dance'
     : /fall|slip|trip/i.test(actionText) ? 'fall'
     : /die|death|dead/i.test(actionText) ? 'death'
     : /walk|leave|approach|follow/i.test(actionText) ? 'walk' : 'idle';
-  avatars[0].setAction(action);
-  avatars[1].setAction(action === 'punch' ? 'run' : action === 'run' ? 'walk' : action === 'jump' ? 'wave' : 'idle');
+  avatars[0].setAction(mood === 'friendship' && action === 'idle' ? 'wave' : action);
+  avatars[1].setAction(action === 'punch' ? 'run' : action === 'run' ? 'walk' : action === 'jump' ? 'wave' : mood === 'friendship' && action === 'idle' ? 'cheer' : 'idle');
   runtime.cameraTargetY = setting.includes('room') ? 1.62 : 1.72;
   runtime.sceneKey = [data.id, setting, mood, lead, partner, data.accent, pair.join('-')].join('|');
 }
@@ -669,7 +669,7 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
   const closeTargetX = sceneIndex % 2 === 0 ? -0.83 : 0.83;
   const shotSettings = {
     medium: { x: 0, y: 3.65, z: 8.9, target: 1.55, targetX: 0 },
-    close: { x: closeTargetX * 0.72, y: 3.25, z: 5.45, target: 1.48, targetX: closeTargetX },
+    close: { x: closeTargetX * 0.72, y: 3.25, z: 4.8, target: 1.48, targetX: closeTargetX },
     'two-shot': { x: 0.35, y: 3.9, z: 9.6, target: 1.62, targetX: 0 },
     wide: { x: 0, y: 4.6, z: 12.2, target: 1.78, targetX: 0 }
   }[shot];
