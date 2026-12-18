@@ -397,12 +397,6 @@ function chooseCharacterPair(setting, mood, actionText) {
   return ['hero', 'princess'];
 }
 
-function sceneIndexShot(data) {
-  const text = String(data?.setting || '').toLowerCase();
-  if (/room|bedroom|house|school|hall/.test(text)) return 'medium';
-  return 'cinematic';
-}
-
 async function buildWorld(runtime, data) {
   const setting = String(data.setting || 'spawn plaza').toLowerCase();
   const mood = data.mood || 'mystery';
@@ -453,7 +447,6 @@ async function buildWorld(runtime, data) {
   avatars[0].setAction(action);
   avatars[1].setAction(action === 'punch' ? 'run' : action === 'run' ? 'walk' : action === 'jump' ? 'wave' : 'idle');
   runtime.cameraTargetY = setting.includes('room') ? 1.62 : 1.72;
-  runtime.cameraShot = sceneIndexShot(data);
   runtime.sceneKey = [data.id, setting, mood, lead, partner, data.accent, pair.join('-')].join('|');
 }
 
