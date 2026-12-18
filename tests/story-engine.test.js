@@ -50,3 +50,13 @@ test('Blender render template includes safe project-data injection point', async
   assert.match(template, /resolution_y = 1280/);
   assert.match(template, /ffmpeg\.codec = 'H264'/);
 });
+
+test('Kaggle notebook packages the story script and a manual free-session workflow', async () => {
+  const { buildKaggleNotebook } = await import('../tools/kaggle-notebook.js');
+  const notebook = buildKaggleNotebook({ title: 'Test Short', scenes: [{ title: 'Opening', duration: 5 }] }, 'print("render")');
+  assert.equal(notebook.nbformat, 4);
+  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('apt-get install')));
+  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('blender -b --python')));
+  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('print("render")')));
+  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('shortsforge-render.mp4')));
+});
