@@ -1,4 +1,4 @@
-# ShortsForge v0.5.0 — Kurulum ve kullanım
+# ShortsForge v0.6.0 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -16,6 +16,16 @@
 3. İndirilen `*-blender-render.py` dosyasını Blender kurulu bilgisayara aktar.
 4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Betik `.blend` proje dosyası ve H.264 MP4 üretir.
 5. Bu, ücretsiz yerel Blender aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
+
+## Ücretsiz Kaggle render aktarımı
+
+1. Hikâyeni oluşturup sahneleri düzenle.
+2. `Export Kaggle notebook` düğmesine bas. Cihazına hikâyeni ve Blender sahne betiğini içeren `.ipynb` dosyası iner.
+3. Kaggle hesabında Notebooks bölümünden yeni notebook açıp `File > Import Notebook` ile bu dosyayı içe aktar. Kaggle'da Internet seçeneğini etkinleştir; GPU seçeneği hesabında/oturumunda sunuluyorsa açabilirsin.
+4. Hücreleri sırayla çalıştır. İlk hücre Blender ve FFmpeg'i oturum ortamına kurar; sonraki hücre sahneyi oluşturup MP4 render eder.
+5. İşlem tamamlandığında `shortsforge-render.mp4` dosyası `/kaggle/working` altında oluşur. Notebook Output/Files bölümünden indir.
+
+**Önemli:** Bu aktarım Kaggle'a otomatik yükleme veya otomatik çalıştırma yapmaz. Notebook'u içe aktarma ve çalıştırma manuel adımlardır. Kaggle internet erişimi, ücretsiz oturum süresi, GPU uygunluğu ve kota sınırları değişebilir; kurulum/render başarısı garanti değildir. Ücretsiz ve sınırsız bulut GPU vaadi yoktur. Render süresi sahne sayısına ve oturum donanımına bağlıdır.
 
 ## Video ve yerel kütüphane
 
