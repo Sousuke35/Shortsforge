@@ -110,7 +110,7 @@ def build():
     fps = 24
     total_seconds = sum(max(1, float(s.get('duration', 5))) for s in scenes)
     scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_EEVEE_NEXT' if hasattr(bpy.types, 'EEVEE_NEXT') else 'BLENDER_EEVEE'
+    scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 100
@@ -191,13 +191,6 @@ def build():
     scene.view_settings.view_transform = 'AgX'
     scene.render.film_transparent = False
     scene.render.use_file_extension = True
-    # Smooth interpolation for camera movement.
-    for obj in bpy.data.objects:
-        animation = obj.animation_data
-        if animation and animation.action:
-            for fcurve in animation.action.fcurves:
-                for point in fcurve.keyframe_points:
-                    point.interpolation = 'BEZIER'
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shortsforge-project.blend'))
     bpy.ops.render.render(animation=True)
     print('ShortsForge render complete:', scene.render.filepath)
