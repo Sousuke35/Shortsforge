@@ -9,8 +9,8 @@ let engineLoadError = null;
 
 async function loadAra3d() {
   const sources = [
-    'https://esm.sh/ara3d@0.9.0?bundle',
-    'https://cdn.jsdelivr.net/npm/ara3d@0.9.0/+esm'
+    'https://esm.sh/ara3d@0.30.0?bundle',
+    'https://cdn.jsdelivr.net/npm/ara3d@0.30.0/+esm'
   ];
   let lastError = null;
   for (const source of sources) {
