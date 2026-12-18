@@ -1,4 +1,4 @@
-# ShortsForge v0.4.0 — Kurulum ve kullanım
+# ShortsForge v0.4.1 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -29,9 +29,9 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 ## İlk sürümün sınırları
 
 - Hikâyeler gerçek bir LLM tarafından değil, uygulama içindeki düzenlenebilir İngilizce hikâye şablonlarıyla oluşturulur.
-- Sahne motoru Three.js/WebGL ve açık kaynak Ara 3D Gen karakter kütüphanesini kullanır. Rig'li, iskeletli, yüz ifadeli 3D karakterler cihazda oluşturulur; idle/walk/run animasyonları kullanılır.
-- Karakterler Roblox'un resmî R15 avatarları değildir; Roblox benzeri stile ayrıca özelleştirilebilir.
-- İlk kullanımda karakter verileri ücretsiz Ara CDN'sinden indirilir. Video render başlamadan karakterlerin yüklenmesi beklenir.
+- Sahne motoru Three.js/WebGL ile CC0 lisanslı iki hazır bloklu GLB karakter kullanır. Karakterler rig'li ve iskeletlidir; idle, walk, run, jump, fall, wave, punch, death, cheer ve dance animasyon klipleri içerir.
+- Karakterler Roblox'un resmî R15 avatarları değildir; bloklu oyun karakteri estetiğindedir.
+- İlk kullanımda yaklaşık 1 MB toplam karakter modeli GitHub/CDN üzerinden indirilir. Tarayıcı önbelleği sonraki kullanımlarda yeniden indirmeyi azaltır.
 - Karakterler Roblox'un resmî modelleri veya Roblox Studio'dan içe aktarılmış rig'ler değildir; özgün Roblox-esintili 3D modellerdir.
 - Three.js sabit sürümü jsDelivr üzerinden yüklendiği için 3D önizleme ve video render sırasında internet bağlantısı gerekir. Tarayıcıda WebGL desteği açık olmalıdır.
 - Otomatik çok karakterli AI TTS, dudak senkronu, Roblox Studio rig'leri, YouTube'a otomatik yükleme ve kanal analizleri henüz yoktur.
