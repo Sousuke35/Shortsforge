@@ -53,7 +53,7 @@ test('Blender render template includes safe project-data injection point', async
 
 test('Kaggle notebook packages the story script and a manual free-session workflow', async () => {
   const { buildKaggleNotebook } = await import('../tools/kaggle-notebook.js');
-  const notebook = buildKaggleNotebook({ title: 'Test Short', scenes: [{ title: 'Opening', duration: 5 }] }, 'print("render")');
+  const notebook = buildKaggleNotebook({ title: 'Test Short', scenes: [{ title: 'Opening', duration: 5 }] }, 'PROJECT_DATA_PLACEHOLDER\\nprint("render")');
   assert.equal(notebook.nbformat, 4);
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('apt-get install')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('blender -b --python')));
