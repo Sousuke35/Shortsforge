@@ -1,8 +1,8 @@
-# ShortsForge v0.4.1
+# ShortsForge v0.4.2
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.4.1
+## Included in v0.4.2
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
@@ -37,7 +37,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 ## Important limitations
 
 - Story generation uses included editable templates, not a hosted language model. The story text is English in this first version.
-- The scene renderer uses original CC0 blocky game characters, not official Roblox avatars or Roblox Studio assets. Their proportions are stylized and toy-like, not exact Roblox R15 models.
+- The scene renderer uses original CC0 blocky game characters, not official Roblox avatars or Roblox Studio assets. Their proportions are stylized and toy-like, not exact Roblox R15 models; cinematic accessories and shot composition are added by ShortsForge.
 - Three.js is loaded from the pinned jsDelivr CDN URL. If that CDN is unreachable or WebGL is unavailable, the 3D preview cannot initialize.
 - Browser speech synthesis is a preview feature only. Browsers do not provide a reliable way to capture those voices into the canvas recording. To include narration, upload an audio file you have the right to use.
 - No AI voice cloning, automatic multi-character TTS, lip-sync, user-uploaded 3D rigs, YouTube publishing, or channel analytics are included yet.
@@ -50,7 +50,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 - `styles.css` — responsive dark theme
 - `app.js` — interactions, preview, video rendering, browser storage
 - `story-engine.js` — story templates and scene setup
-- `scene-engine.js` — Three.js WebGL scene, cached GLB character loading/animation, environment, camera animation, and video-safe caption overlay
+- `scene-engine.js` — Three.js WebGL scene, cached GLB cast selection, rig animations, bone-attached details, cinematic camera, environments and video-safe caption overlay
 - `audio-engine.js` — generated ambient audio and narration mixing
 - `server.py` — static server and optional local FFmpeg conversion endpoint
 - `service-worker.js` — offline app shell
