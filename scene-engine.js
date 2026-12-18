@@ -3,9 +3,15 @@ const H = 960;
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js';
 
 let THREE = null;
+let RoundedBoxGeometry = null;
 let engineLoadError = null;
 try {
-  THREE = await import(THREE_URL);
+  const [threeModule, roundedModule] = await Promise.all([
+    import(THREE_URL),
+    import('https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/geometries/RoundedBoxGeometry.js')
+  ]);
+  THREE = threeModule;
+  RoundedBoxGeometry = roundedModule.RoundedBoxGeometry;
 } catch (error) {
   engineLoadError = error;
   console.error('ShortsForge 3D engine could not load. Check the internet connection and reload.', error);
@@ -79,83 +85,160 @@ function disposeGroup(group) {
   });
 }
 
+function addSoftBox(parent, size, position, color, radius = 0.07, options = {}) {
+  const geometry = RoundedBoxGeometry
+    ? new RoundedBoxGeometry(size[0], size[1], size[2], 3, Math.min(radius, ...size.map((value) => value * 0.22)))
+    : new THREE.BoxGeometry(size[0], size[1], size[2]);
+  const mesh = new THREE.Mesh(
+    geometry,
+    typeof color === 'number' || typeof color === 'string' ? material(color, options.roughness ?? 0.82) : color
+  );
+  mesh.position.set(...position);
+  mesh.castShadow = options.castShadow !== false;
+  mesh.receiveShadow = options.receiveShadow !== false;
+  if (options.rotation) mesh.rotation.set(...options.rotation);
+  parent.add(mesh);
+  return mesh;
+}
+
 function makeAvatar(parent, name, shirtColor, jacketColor, x, z, phase, expression = 'neutral') {
   const root = new THREE.Group();
   root.position.set(x, 0, z);
   parent.add(root);
 
-  const skin = material(0xf1c49c, 0.68);
-  const hair = material(choose(HAIR_COLORS, seeded(name)), 0.82);
-  const jacket = material(jacketColor);
-  const shirt = material(shirtColor);
+  const seed = seeded(name);
+  const skinTone = [0xf4cfad, 0xe7b58e, 0xc98d68, 0xf0c49b, 0xdba47c][seed % 5];
+  const skin = material(skinTone, 0.76);
+  const hair = material(choose(HAIR_COLORS, seed), 0.88);
+  const jacket = material(jacketColor, 0.88);
+  const shirt = material(shirtColor, 0.86);
   const pants = material(choose(PANTS_COLORS, seeded(name + '-pants')));
-  const shoe = material(0x171c26, 0.65);
-  const dark = material(0x171820, 0.6);
-  const white = material(0xf4f1e8, 0.46);
+  const shoe = material(0x171b25, 0.68);
+  const sole = material(0x080b12, 0.82);
+  const dark = material(0x17131a, 0.58);
+  const eyeWhite = material(0xfff8ec, 0.42);
+  const iris = material(seed % 3 === 0 ? 0x5c4636 : 0x292d38, 0.4);
+  const trim = material(0xb8c3cc, 0.42, 0.22);
+  const seam = material(0x111a29, 0.9);
   const limbs = { arms: [], legs: [], head: null };
 
-  // Legs and chunky shoes.
+  // R15-inspired silhouette: separated legs, torso, shoulder pivots and hands.
   for (const side of [-1, 1]) {
     const leg = new THREE.Group();
-    leg.position.set(side * 0.235, 0.91, 0);
+    leg.position.set(side * 0.235, 0.98, 0);
     root.add(leg);
-    addBox(leg, [0.39, 0.94, 0.43], [0, -0.45, 0], pants);
-    addBox(leg, [0.42, 0.22, 0.56], [0, -0.94, 0.075], shoe);
+    addSoftBox(leg, [0.39, 0.88, 0.43], [0, -0.43, 0], pants, 0.075);
+    addSoftBox(leg, [0.42, 0.19, 0.55], [0, -0.91, 0.075], shoe, 0.055);
+    addSoftBox(leg, [0.425, 0.055, 0.54], [0, -1.025, 0.08], sole, 0.025);
+    addSoftBox(leg, [0.405, 0.12, 0.445], [0, -0.1, 0], pants, 0.055);
     limbs.legs.push(leg);
   }
 
-  // Torso, shirt and open jacket panels.
-  addBox(root, [0.99, 1.08, 0.5], [0, 1.51, 0], shirt);
-  addBox(root, [0.34, 0.93, 0.075], [0, 1.53, 0.291], shirt);
-  addBox(root, [0.34, 0.23, 0.09], [0, 2.0, 0.29], skin);
-  addBox(root, [0.32, 0.12, 0.08], [0, 2.13, 0.25], jacket);
-  addBox(root, [0.3, 0.94, 0.085], [-0.335, 1.52, 0.292], jacket);
-  addBox(root, [0.3, 0.94, 0.085], [0.335, 1.52, 0.292], jacket);
-  addBox(root, [0.06, 0.72, 0.025], [0, 1.55, 0.343], material(0xc3c5c8, 0.45));
-  for (let i = 0; i < 3; i++) addSphere(root, 0.025, [0.055, 1.78 - i * 0.19, 0.37], 0xd6dbe1, [1, 1, 0.35], 8);
-
-  // Shoulders, sleeves and hands are separate pivot groups for animation.
+  // Torso with a shaped jacket, collar, lapels, zipper, seams and pockets.
+  addSoftBox(root, [1.04, 1.08, 0.53], [0, 1.62, 0], shirt, 0.12);
+  addSoftBox(root, [0.36, 0.94, 0.09], [0, 1.61, 0.31], shirt, 0.035);
+  addSoftBox(root, [0.35, 0.17, 0.12], [0, 2.14, 0.28], skin, 0.045);
+  addSoftBox(root, [0.34, 0.12, 0.1], [0, 2.23, 0.27], jacket, 0.035);
+  for (const side of [-1, 1]) {
+    addSoftBox(root, [0.34, 1.0, 0.13], [side * 0.355, 1.62, 0.31], jacket, 0.055);
+    addSoftBox(root, [0.16, 0.3, 0.035], [side * 0.17, 2.03, 0.385], jacket, 0.025, { rotation: [0, 0, side * -0.2] });
+    addSoftBox(root, [0.25, 0.16, 0.035], [side * 0.35, 1.48, 0.39], jacket, 0.025);
+    addSoftBox(root, [0.26, 0.035, 0.045], [side * 0.35, 1.57, 0.41], seam, 0.012);
+    addSoftBox(root, [0.025, 0.7, 0.025], [side * 0.19, 1.62, 0.397], trim, 0.01);
+  }
+  addSoftBox(root, [0.045, 0.78, 0.035], [0, 1.61, 0.414], trim, 0.012);
+  for (let i = 0; i < 4; i++) addSphere(root, 0.027, [0.055, 1.91 - i * 0.18, 0.438], 0xe0e4e7, [1, 1, 0.42], 8);
+  // Shoulder seams and sleeves.
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.64, 1.94, 0);
+    arm.position.set(side * 0.67, 2.0, 0);
     root.add(arm);
-    addBox(arm, [0.34, 0.82, 0.4], [0, -0.4, 0], jacket);
-    addBox(arm, [0.31, 0.28, 0.35], [0, -0.84, 0.015], skin);
-    addBox(arm, [0.35, 0.13, 0.42], [0, -0.77, 0.01], jacket);
+    addSphere(arm, 0.22, [0, -0.08, 0], jacket, [1.05, 0.95, 1], 12);
+    addSoftBox(arm, [0.37, 0.69, 0.42], [0, -0.43, 0], jacket, 0.09);
+    addSoftBox(arm, [0.34, 0.14, 0.43], [0, -0.76, 0], trim, 0.035);
+    addSoftBox(arm, [0.31, 0.28, 0.34], [0, -0.91, 0.015], skin, 0.075);
+    addSoftBox(arm, [0.16, 0.22, 0.25], [side * -0.02, -0.91, 0.13], skin, 0.055);
     limbs.arms.push(arm);
   }
 
-  // Square head with ears, face and a sculpted blocky hair silhouette.
+  // Neck and softly rounded square head.
+  addSoftBox(root, [0.32, 0.26, 0.3], [0, 2.32, 0], skin, 0.07);
   const head = new THREE.Group();
-  head.position.set(0, 2.55, 0.015);
+  head.position.set(0, 2.91, 0.015);
   root.add(head);
   limbs.head = head;
-  addBox(head, [0.91, 0.87, 0.79], [0, 0, 0], skin);
-  addBox(head, [0.12, 0.22, 0.08], [-0.49, -0.02, 0], skin);
-  addBox(head, [0.12, 0.22, 0.08], [0.49, -0.02, 0], skin);
+  addSoftBox(head, [0.94, 0.91, 0.8], [0, 0, 0], skin, 0.095);
+  addSoftBox(head, [0.13, 0.22, 0.12], [-0.51, -0.03, 0], skin, 0.055);
+  addSoftBox(head, [0.13, 0.22, 0.12], [0.51, -0.03, 0], skin, 0.055);
+  // Cheeks and nose give the face more depth without losing Roblox proportions.
+  addSphere(head, 0.13, [-0.25, -0.12, 0.397], skin, [1.15, 0.72, 0.2], 12);
+  addSphere(head, 0.13, [0.25, -0.12, 0.397], skin, [1.15, 0.72, 0.2], 12);
+  addSoftBox(head, [0.095, 0.12, 0.07], [0, -0.075, 0.43], skin, 0.035);
 
-  // Eyes and brows face the camera (+Z).
+  // Layered eyes: whites, irises, pupils and brows.
   for (const side of [-1, 1]) {
-    addSphere(head, 0.075, [side * 0.19, 0.075, 0.407], dark, [0.7, 1.3, 0.24], 12);
-    addSphere(head, 0.022, [side * 0.19 - 0.012, 0.1, 0.426], white, [0.8, 1, 0.3], 8);
-    addBox(head, [0.19, 0.045, 0.045], [side * 0.19, 0.22, 0.405], hair, { rotation: [0, 0, side * -0.08] });
+    addSphere(head, 0.095, [side * 0.205, 0.055, 0.408], eyeWhite, [0.78, 1.18, 0.32], 16);
+    addSphere(head, 0.061, [side * 0.205, 0.045, 0.438], iris, [0.78, 1.12, 0.28], 14);
+    addSphere(head, 0.032, [side * 0.205, 0.045, 0.455], dark, [0.8, 1.1, 0.3], 12);
+    addSphere(head, 0.018, [side * 0.222, 0.072, 0.467], eyeWhite, [0.8, 1, 0.3], 8);
+    const browTilt = expression === 'sad' || expression === 'worried' ? side * 0.12 : side * -0.035;
+    addSoftBox(head, [0.23, 0.055, 0.055], [side * 0.205, 0.205, 0.414], hair, 0.025, { rotation: [0, 0, browTilt] });
   }
-  if (expression === 'worried' || expression === 'sad') {
-    addBox(head, [0.24, 0.045, 0.035], [0, -0.22, 0.408], dark, { rotation: [0, 0, 0.12] });
-  } else if (expression === 'shocked') {
-    addSphere(head, 0.065, [0, -0.22, 0.42], dark, [0.7, 1.1, 0.22], 12);
+  if (expression === 'shocked') {
+    addSphere(head, 0.07, [0, -0.25, 0.432], dark, [0.72, 1.25, 0.3], 14);
+  } else if (expression === 'sad' || expression === 'worried') {
+    addSoftBox(head, [0.25, 0.045, 0.04], [0, -0.25, 0.424], dark, 0.02, { rotation: [0, 0, 0.12] });
+  } else if (expression === 'smile') {
+    addSoftBox(head, [0.25, 0.055, 0.035], [0, -0.24, 0.43], dark, 0.02);
+    addSoftBox(head, [0.13, 0.025, 0.018], [0, -0.27, 0.451], material(0xd66d68), 0.01);
   } else {
-    addBox(head, [0.23, 0.035, 0.03], [0, -0.22, 0.409], dark);
+    addSoftBox(head, [0.22, 0.04, 0.035], [0, -0.25, 0.43], dark, 0.018);
   }
-  // Volumetric hair cap, side locks and a jagged front fringe.
-  addSphere(head, 0.53, [0, 0.42, -0.045], hair, [1.02, 0.56, 0.95], 16);
-  addBox(head, [0.94, 0.16, 0.66], [0, 0.34, -0.01], hair);
-  addBox(head, [0.21, 0.28, 0.16], [-0.34, 0.22, 0.35], hair, { rotation: [0.02, 0, -0.1] });
-  addBox(head, [0.23, 0.25, 0.16], [-0.12, 0.27, 0.37], hair, { rotation: [0, 0, 0.04] });
-  addBox(head, [0.22, 0.23, 0.16], [0.13, 0.26, 0.37], hair, { rotation: [0, 0, -0.04] });
-  addBox(head, [0.2, 0.19, 0.15], [0.34, 0.2, 0.35], hair, { rotation: [0, 0, 0.12] });
 
-  return { root, limbs, phase, x, z };
+  // Hair styles are selected deterministically per character; separate locks create a layered silhouette.
+  const hairStyle = seed % 4;
+  addSphere(head, 0.55, [0, 0.43, -0.065], hair, [1.04, 0.63, 1.0], 18);
+  addSoftBox(head, [0.94, 0.18, 0.69], [0, 0.37, -0.015], hair, 0.08);
+  if (hairStyle === 0) {
+    // Swept fringe with individually angled locks.
+    for (let i = 0; i < 7; i++) {
+      const lock = addSoftBox(head, [0.17, 0.31 + (i % 3) * 0.045, 0.19], [-0.39 + i * 0.13, 0.22, 0.36], hair, 0.065);
+      lock.rotation.z = (i - 3) * -0.085;
+      lock.rotation.x = (i % 2 ? -0.08 : 0.08);
+    }
+    addSoftBox(head, [0.18, 0.47, 0.2], [-0.47, 0.02, 0.05], hair, 0.07);
+  } else if (hairStyle === 1) {
+    // Long side hair and layered front bangs.
+    for (const side of [-1, 1]) {
+      addSoftBox(head, [0.22, 0.68, 0.28], [side * 0.43, -0.04, 0.02], hair, 0.09);
+      addSoftBox(head, [0.2, 0.32, 0.2], [side * 0.3, 0.22, 0.37], hair, 0.065, { rotation: [0, 0, side * -0.08] });
+    }
+    for (let i = 0; i < 5; i++) addSoftBox(head, [0.18, 0.34, 0.18], [-0.34 + i * 0.17, 0.19, 0.39], hair, 0.06, { rotation: [0, 0, (i - 2) * -0.08] });
+  } else if (hairStyle === 2) {
+    // Textured swept-back top with a fringe.
+    for (let i = 0; i < 6; i++) {
+      const strand = addSoftBox(head, [0.2, 0.34, 0.2], [-0.4 + i * 0.16, 0.25 + (i % 2) * 0.05, 0.34], hair, 0.075);
+      strand.rotation.z = (i - 2.5) * -0.11;
+    }
+    addSoftBox(head, [0.84, 0.19, 0.6], [0, 0.54, -0.03], hair, 0.09);
+  } else {
+    // Chunky curls / spikes with varied heights.
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2;
+      addSphere(head, 0.19, [Math.cos(angle) * 0.39, 0.42 + (i % 3) * 0.055, Math.sin(angle) * 0.28 - 0.02], hair, [1, 1.1, 0.9], 12);
+    }
+    for (let i = 0; i < 5; i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.36 + (i % 2) * 0.12, 7), hair);
+      spike.position.set(-0.3 + i * 0.15, 0.72 + (i % 2) * 0.05, 0.08);
+      spike.rotation.z = (i - 2) * -0.14;
+      spike.castShadow = true;
+      head.add(spike);
+    }
+  }
+
+  // Back hair, neck collar and small silhouette accents.
+  addSoftBox(head, [0.82, 0.35, 0.22], [0, 0.2, -0.39], hair, 0.08);
+  return { root, limbs, phase, x, z, hairStyle };
 }
 
 function addTree(parent, x, z, size = 1, seed = 0) {
