@@ -345,7 +345,7 @@ function makeHud(runtime) {
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = false;
   const hudScene = new THREE.Scene();
-  const hudCamera = new THREE.OrthographicCamera(0, W, H, 0, -5, 5);
+  const hudCamera = new THREE.OrthographicCamera(0, W, H, 0, 0.1, 20);
   hudCamera.position.set(W / 2, H / 2, 5);
   hudCamera.lookAt(W / 2, H / 2, 0);
   const hudMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false });
