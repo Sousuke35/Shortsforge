@@ -57,6 +57,6 @@ test('Kaggle notebook packages the story script and a manual free-session workfl
   assert.equal(notebook.nbformat, 4);
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('apt-get install')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('blender -b --python')));
-  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('print("render")')));
+  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('script_b64 =') && cell.source.join('').includes('base64.b64decode')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('shortsforge-render.mp4')));
 });
