@@ -3,31 +3,11 @@ const H = 960;
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js';
 
 let THREE = null;
-let ara3d = null;
-let ara3dLoadError = null;
+let GLTFLoader = null;
 let engineLoadError = null;
+let characterLoadError = null;
+const characterAssets = new Map();
 
-async function loadAra3d() {
-  const sources = [
-    'https://esm.sh/ara3d@0.30.0?external=three',
-    'https://cdn.jsdelivr.net/npm/ara3d@0.30.0/+esm'
-  ];
-  let lastError = null;
-  for (const source of sources) {
-    try {
-      const module = await import(source);
-      if (typeof module.createCharacter === 'function') return module;
-      throw new Error('Ara 3D Gen did not expose createCharacter.');
-    } catch (error) {
-      lastError = error;
-      console.warn('ShortsForge could not load Ara 3D Gen from', source, error);
-    }
-  }
-  throw lastError || new Error('Ara 3D Gen could not be loaded.');
-}
-
-// Load the core renderer independently. Optional geometry helpers must never
-// prevent the entire 3D engine from starting.
 async function loadThreeCore() {
   const sources = [
     THREE_URL,
@@ -48,17 +28,12 @@ async function loadThreeCore() {
 
 try {
   THREE = await loadThreeCore();
-  try {
-    ara3d = await loadAra3d();
-  } catch (error) {
-    ara3dLoadError = error;
-    console.error('ShortsForge character generator could not load.', error);
-  }
+  const loaderModule = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/loaders/GLTFLoader.js');
+  GLTFLoader = loaderModule.GLTFLoader;
 } catch (error) {
   engineLoadError = error;
-  console.error('ShortsForge 3D engine could not load from the available CDNs.', error);
+  console.error('ShortsForge 3D engine could not load.', error);
 }
-
 const runtimes = new WeakMap();
 
 const LIGHTING = {
@@ -118,13 +93,12 @@ function addCylinder(parent, radiusTop, radiusBottom, height, position, color, s
 }
 function disposeGroup(group) {
   group.traverse((object) => {
-    if (!object.isMesh) return;
+    if (!object.isMesh || object.userData.sharedAsset) return;
     object.geometry?.dispose();
     if (Array.isArray(object.material)) object.material.forEach((item) => item.dispose());
     else object.material?.dispose();
   });
 }
-
 
 function addTree(parent, x, z, size = 1, seed = 0) {
   const tree = new THREE.Group();
@@ -263,54 +237,57 @@ function buildCity(stage, night = false) {
   addBox(stage, [70, 0.06, 0.07], [0, 0.03, -1], 0xe7e3c8, { castShadow: false });
 }
 
-function avatarExpression(text) {
-  if (/shock|surpris|what|impossible|scream|wrong|found/i.test(text)) return 'surprised';
-  if (/sad|alone|sorry|lost|cry|wait/i.test(text)) return 'sad';
-  if (/happy|smile|friend|love|win|good/i.test(text)) return 'happy';
-  if (/angry|mad|furious|betray/i.test(text)) return 'angry';
-  return 'neutral';
-}
+const CHARACTER_ASSETS = {
+  hero: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb',
+  princess: 'https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_19_princess.glb'
+};
 
-function hexColor(value, fallback) {
-  const raw = String(value || '').replace('#', '');
-  return /^[0-9a-f]{6}$/i.test(raw) ? '#' + raw : fallback;
-}
-
-async function makeAraAvatar(parent, name, color, x, z, seed, expression) {
-  if (!ara3d?.createCharacter) throw new Error('Ara 3D Gen is not available. Check the connection and reload.');
-  const mobile = window.matchMedia('(max-width: 520px)').matches;
-  const character = await ara3d.createCharacter({ random: seed }, {
-    animations: ['idle', 'walk', 'run'],
-    detail: mobile ? 'low' : 'medium',
-    colors: { outfit: color, top: color, jacket: color, bottom: '#263248', shoes: '#171b25' }
+function loadCharacterAsset(id) {
+  if (characterAssets.has(id)) return characterAssets.get(id);
+  if (!GLTFLoader) return Promise.reject(engineLoadError || new Error('3D model loader is unavailable.'));
+  const url = CHARACTER_ASSETS[id];
+  const promise = new GLTFLoader().loadAsync(url).catch((error) => {
+    characterAssets.delete(id);
+    characterLoadError = error;
+    throw new Error('Could not download the free 3D character model. Check your connection and retry.');
   });
-  const group = character.scene;
-  group.name = 'ShortsForge_Ara_' + String(name).replace(/[^a-z0-9_-]/gi, '_');
-  group.position.set(x, 0, z);
-  group.scale.setScalar(1.75);
-  group.rotation.y = x < 0 ? 0.08 : -0.08;
-  parent.add(group);
+  characterAssets.set(id, promise);
+  return promise;
+}
 
-  const mixer = new THREE.AnimationMixer(group);
-  const actions = {};
-  for (const id of ['idle', 'walk', 'run']) {
-    const clip = character.clip(id);
-    if (clip) {
-      actions[id] = mixer.clipAction(clip);
-      actions[id].enabled = true;
+function makeBlockyAvatar(parent, id, name, x, z, scale = 1.55) {
+  const gltf = characterAssets.get(id);
+  if (!gltf || !gltf.scene) throw new Error('3D character asset is not ready.');
+  const root = gltf.scene.clone(true);
+  root.name = 'ShortsForge_' + id + '_' + String(name).replace(/[^a-z0-9_-]/gi, '_');
+  root.position.set(x, 0, z);
+  root.scale.setScalar(scale);
+  root.rotation.y = x < 0 ? 0.06 : -0.06;
+  root.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.userData.sharedAsset = true;
     }
+  });
+  parent.add(root);
+
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  for (const clipName of ['idle', 'walk', 'run', 'jump', 'wave', 'cheer', 'dance', 'punch', 'death']) {
+    const clip = THREE.AnimationClip.findByName(gltf.animations || [], clipName);
+    if (clip) actions[clipName] = mixer.clipAction(clip);
   }
   const initial = actions.idle || Object.values(actions)[0];
   if (initial) initial.play();
-  character.setExpression?.(expression);
   return {
-    name, root: group, character, mixer, actions, activeAction: initial,
-    phase: (seed % 100) / 100, x, z, lastTime: 0, action: 'idle',
+    name, root, mixer, actions, activeAction: initial,
+    lastTime: 0, action: 'idle',
     setAction(next) {
-      const target = actions[next] || actions.idle;
+      const target = actions[next] || actions.idle || initial;
       if (!target || target === this.activeAction) return;
-      target.reset().fadeIn(0.25).play();
-      this.activeAction?.fadeOut(0.25);
+      target.reset().fadeIn(0.2).play();
+      this.activeAction?.fadeOut(0.2);
       this.activeAction = target;
       this.action = next;
     }
@@ -338,28 +315,18 @@ async function buildWorld(runtime, data) {
   runtime.stage = stage;
   runtime.avatars = [];
 
+  // Download each small CC0 GLB once. The browser reuses the cached models
+  // for later scenes instead of regenerating a new human for every render.
+  await Promise.all([loadCharacterAsset('hero'), loadCharacterAsset('princess')]);
   const lead = String(data.lead || 'Alex');
   const partner = String(data.partner || 'Mia');
-  const baseShirt = hexColor(data.accent, '#3b9b68');
-  const moodColors = {
-    horror: '#9c314d', friendship: '#4d9fae', betrayal: '#b96a40', mystery: '#426ca8'
-  };
-  const partnerShirt = moodColors[mood] || moodColors.mystery;
-  const actionText = String(data.caption || '') + ' ' + String(data.narration || '');
-  const expression = avatarExpression(actionText);
-  const leadSeed = seeded(lead);
-  const partnerSeed = seeded(partner + '-partner');
-  const results = await Promise.allSettled([
-    makeAraAvatar(stage, lead, baseShirt, -0.83, 0.55, leadSeed, expression),
-    makeAraAvatar(stage, partner, partnerShirt, 0.83, 0.3, partnerSeed, expression)
-  ]);
-  const avatars = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);
-  if (results.some((result) => result.status === 'rejected')) {
-    avatars.forEach((avatar) => avatar.character?.dispose?.());
-    throw results.find((result) => result.status === 'rejected').reason;
-  }
+  const avatars = [
+    makeBlockyAvatar(stage, 'hero', lead, -0.83, 0.55, 1.55),
+    makeBlockyAvatar(stage, 'princess', partner, 0.83, 0.3, 1.55)
+  ];
   runtime.avatars = avatars;
 
+  const actionText = String(data.caption || '') + ' ' + String(data.narration || '');
   const action = /fight|run|chase|attack|escape/i.test(actionText) ? 'run'
     : /walk|leave|approach|follow/i.test(actionText) ? 'walk' : 'idle';
   avatars.forEach((avatar) => avatar.setAction(action));
@@ -499,7 +466,6 @@ function updateAvatar(avatar, time) {
   const delta = avatar.lastTime > now ? 1 / 30 : Math.min(0.1, Math.max(0, now - avatar.lastTime));
   avatar.lastTime = now;
   avatar.mixer.update(delta);
-  avatar.character.update?.(delta);
 }
 
 function drawFallback(canvas, caption) {
@@ -526,9 +492,9 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
     drawFallback(canvas, data?.caption);
     throw engineLoadError || new Error('Three.js could not be loaded.');
   }
-  if (!ara3d) {
+  if (!GLTFLoader) {
     drawFallback(canvas, data?.caption);
-    throw ara3dLoadError || new Error('Ara 3D Gen could not be loaded.');
+    throw engineLoadError || new Error('3D model loader could not be loaded.');
   }
 
   let runtime = runtimes.get(canvas);
@@ -555,7 +521,6 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
     } else {
       if (runtime.stage) {
         runtime.scene.remove(runtime.stage);
-        runtime.avatars.forEach((avatar) => avatar.character?.dispose?.());
         disposeGroup(runtime.stage);
         runtime.stage = null;
         runtime.avatars = [];
