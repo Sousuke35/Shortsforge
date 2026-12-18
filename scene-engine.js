@@ -175,13 +175,12 @@ function makeAvatar(parent, name, shirtColor, jacketColor, x, z, phase, expressi
   // Shoulder seams and sleeves.
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.67, 2.0, 0);
+    arm.position.set(side * 0.62, 2.0, 0);
     root.add(arm);
-    addSphere(arm, 0.22, [0, -0.08, 0], jacket, [1.05, 0.95, 1], 12);
-    addSoftBox(arm, [0.37, 0.69, 0.42], [0, -0.43, 0], jacket, 0.09);
-    addSoftBox(arm, [0.34, 0.14, 0.43], [0, -0.76, 0], trim, 0.035);
-    addSoftBox(arm, [0.31, 0.28, 0.34], [0, -0.91, 0.015], skin, 0.075);
-    addSoftBox(arm, [0.16, 0.22, 0.25], [side * -0.02, -0.91, 0.13], skin, 0.055);
+    addSphere(arm, 0.15, [0, -0.06, 0], jacket, [1, 1, 1], 12);
+    addSoftBox(arm, [0.31, 0.67, 0.36], [0, -0.42, 0], jacket, 0.065);
+    addSoftBox(arm, [0.29, 0.11, 0.37], [0, -0.74, 0], trim, 0.025);
+    addSoftBox(arm, [0.245, 0.23, 0.27], [0, -0.9, 0.015], skin, 0.055);
     limbs.arms.push(arm);
   }
 
@@ -195,9 +194,7 @@ function makeAvatar(parent, name, shirtColor, jacketColor, x, z, phase, expressi
   addSoftBox(head, [0.13, 0.22, 0.12], [-0.51, -0.03, 0], skin, 0.055);
   addSoftBox(head, [0.13, 0.22, 0.12], [0.51, -0.03, 0], skin, 0.055);
   // Cheeks and nose give the face more depth without losing Roblox proportions.
-  addSphere(head, 0.13, [-0.25, -0.12, 0.397], skin, [1.15, 0.72, 0.2], 12);
-  addSphere(head, 0.13, [0.25, -0.12, 0.397], skin, [1.15, 0.72, 0.2], 12);
-  addSoftBox(head, [0.095, 0.12, 0.07], [0, -0.075, 0.43], skin, 0.035);
+  // Keep the face clean and flat like a polished Roblox story avatar; avoid protruding toy-like cheeks and nose.
 
   // Layered eyes: whites, irises, pupils and brows.
   for (const side of [-1, 1]) {
@@ -226,25 +223,25 @@ function makeAvatar(parent, name, shirtColor, jacketColor, x, z, phase, expressi
   if (hairStyle === 0) {
     // Swept fringe with individually angled locks.
     for (let i = 0; i < 7; i++) {
-      const lock = addSoftBox(head, [0.17, 0.31 + (i % 3) * 0.045, 0.19], [-0.39 + i * 0.13, 0.22, 0.36], hair, 0.065);
+      const lock = addSoftBox(head, [0.17, 0.18 + (i % 3) * 0.025, 0.16], [-0.39 + i * 0.13, 0.34, 0.36], hair, 0.055);
       lock.rotation.z = (i - 3) * -0.085;
       lock.rotation.x = (i % 2 ? -0.08 : 0.08);
     }
-    addSoftBox(head, [0.18, 0.47, 0.2], [-0.47, 0.02, 0.05], hair, 0.07);
+    addSoftBox(head, [0.16, 0.34, 0.17], [-0.47, 0.12, 0.08], hair, 0.06);
   } else if (hairStyle === 1) {
     // Long side hair and layered front bangs.
     for (const side of [-1, 1]) {
       addSoftBox(head, [0.22, 0.68, 0.28], [side * 0.43, -0.04, 0.02], hair, 0.09);
-      addSoftBox(head, [0.2, 0.32, 0.2], [side * 0.3, 0.22, 0.37], hair, 0.065, { rotation: [0, 0, side * -0.08] });
+      addSoftBox(head, [0.18, 0.2, 0.16], [side * 0.3, 0.33, 0.37], hair, 0.05, { rotation: [0, 0, side * -0.08] });
     }
-    for (let i = 0; i < 5; i++) addSoftBox(head, [0.18, 0.34, 0.18], [-0.34 + i * 0.17, 0.19, 0.39], hair, 0.06, { rotation: [0, 0, (i - 2) * -0.08] });
+    for (let i = 0; i < 5; i++) addSoftBox(head, [0.17, 0.19, 0.15], [-0.34 + i * 0.17, 0.34, 0.39], hair, 0.05, { rotation: [0, 0, (i - 2) * -0.08] });
   } else if (hairStyle === 2) {
     // Textured swept-back top with a fringe.
     for (let i = 0; i < 6; i++) {
-      const strand = addSoftBox(head, [0.2, 0.34, 0.2], [-0.4 + i * 0.16, 0.25 + (i % 2) * 0.05, 0.34], hair, 0.075);
+      const strand = addSoftBox(head, [0.18, 0.19, 0.16], [-0.4 + i * 0.16, 0.34 + (i % 2) * 0.025, 0.34], hair, 0.055);
       strand.rotation.z = (i - 2.5) * -0.11;
     }
-    addSoftBox(head, [0.84, 0.19, 0.6], [0, 0.54, -0.03], hair, 0.09);
+    addSoftBox(head, [0.84, 0.14, 0.58], [0, 0.55, -0.03], hair, 0.065);
   } else {
     // Chunky curls / spikes with varied heights.
     for (let i = 0; i < 9; i++) {
