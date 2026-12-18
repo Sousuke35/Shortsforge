@@ -49,7 +49,7 @@ function seeded(value) {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
-  // Ara 3D Gen accepts deterministic random seeds only in [0, 1,000,000,000].
+  // Stable small integer seed for deterministic environment details.
   return (hash >>> 0) % 1_000_000_001;
 }
 function choose(list, seed) { return list[seed % list.length]; }
@@ -246,11 +246,25 @@ function loadCharacterAsset(id) {
   if (characterAssets.has(id)) return characterAssets.get(id);
   if (!GLTFLoader) return Promise.reject(engineLoadError || new Error('3D model loader is unavailable.'));
   const url = CHARACTER_ASSETS[id];
-  const promise = new GLTFLoader().loadAsync(url).catch((error) => {
+  const mirrors = [
+    url,
+    url.replace('https://raw.githubusercontent.com/', 'https://cdn.jsdelivr.net/gh/')
+      .replace('/main/', '@main/')
+  ];
+  const promise = (async () => {
+    let lastError = null;
+    for (const source of mirrors) {
+      try {
+        return await new GLTFLoader().loadAsync(source);
+      } catch (error) {
+        lastError = error;
+        console.warn('Could not load character asset from', source, error);
+      }
+    }
     characterAssets.delete(id);
-    characterLoadError = error;
+    characterLoadError = lastError;
     throw new Error('Could not download the free 3D character model. Check your connection and retry.');
-  });
+  })();
   characterAssets.set(id, promise);
   return promise;
 }
