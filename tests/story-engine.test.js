@@ -58,5 +58,17 @@ test('Kaggle notebook packages the story script and a manual free-session workfl
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('apt-get install')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('blender -b --python')));
   assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('script_b64 =') && cell.source.join('').includes('base64.b64decode')));
-  assert.ok(notebook.cells.some((cell) => cell.source.join('').includes('shortsforge-render.mp4')));
+  const blenderTemplate = await (await import('node:fs/promises')).readFile(new URL('../tools/blender_render.py', import.meta.url), 'utf8');
+  const renderCell = notebook.cells.find((cell) => cell.source.join('').includes('blender -b --python'));
+  const downloadCell = notebook.cells.at(-1).source.join('');
+  const installCell = notebook.cells.find((cell) => cell.source.join('').includes('apt-get install')).source.join('');
+  const encodedScript = notebook.cells.find((cell) => cell.source.join('').includes('script_b64 =')).source.join('').match(/script_b64 = "([^"]+)"/)[1];
+  assert.equal(Buffer.from(encodedScript, 'base64').toString('utf8'), blenderTemplate);
+  assert.match(blenderTemplate, /shortsforge-render\\.mp4/);
+  assert.match(renderCell.source.join(''), /shortsforge_render\\.py/);
+  assert.match(installCell, /blender --version/);
+  assert.match(installCell, /ffmpeg -version/);
+  assert.match(downloadCell, /FileLink/);
+  assert.match(downloadCell, /shortsforge-render\\.mp4/);
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(notebook)));
 });
