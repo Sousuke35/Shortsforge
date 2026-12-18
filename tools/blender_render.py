@@ -107,13 +107,14 @@ def build():
     scenes = PROJECT_DATA.get('scenes') or []
     if not scenes:
         raise ValueError('This ShortsForge project has no scenes.')
-    fps = 24
+    smoke_test = os.environ.get('SHORTSFORGE_SMOKE_TEST') == '1'
+    fps = 12 if smoke_test else 24
     total_seconds = sum(max(1, float(s.get('duration', 5))) for s in scenes)
     scene = bpy.context.scene
     scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = 25 if smoke_test else 100
     scene.render.fps = fps
     scene.frame_start = 1
     scene.frame_end = max(24, int(total_seconds * fps))
