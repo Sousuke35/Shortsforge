@@ -348,10 +348,15 @@ async function buildWorld(runtime, data) {
   const expression = avatarExpression(actionText);
   const leadSeed = seeded(lead);
   const partnerSeed = seeded(partner + '-partner');
-  const avatars = await Promise.all([
+  const results = await Promise.allSettled([
     makeAraAvatar(stage, lead, baseShirt, -0.83, 0.55, leadSeed, expression),
     makeAraAvatar(stage, partner, partnerShirt, 0.83, 0.3, partnerSeed, expression)
   ]);
+  const avatars = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);
+  if (results.some((result) => result.status === 'rejected')) {
+    avatars.forEach((avatar) => avatar.character?.dispose?.());
+    throw results.find((result) => result.status === 'rejected').reason;
+  }
   runtime.avatars = avatars;
 
   const action = /fight|run|chase|attack|escape/i.test(actionText) ? 'run'
