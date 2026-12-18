@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shortsforge-v0.4.3';
-const APP_FILES = ['./', './index.html', './styles.css', './app.js', './story-engine.js', './scene-engine.js', './audio-engine.js', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'shortsforge-v0.5.0';
+const APP_FILES = ['./', './index.html', './styles.css', './app.js', './story-engine.js', './scene-engine.js', './audio-engine.js', './manifest.webmanifest', './icon.svg', './tools/blender_render.py'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));
   self.skipWaiting();
