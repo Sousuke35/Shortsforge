@@ -1,0 +1,102 @@
+name: ShortsForge cloud production
+
+on:
+  schedule:
+    # 17:00 UTC is 20:00 in Europe/Istanbul.
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Render a sample only; do not upload to YouTube
+        type: boolean
+        required: true
+        default: true
+      review_only:
+        description: Render a video for approval without publishing
+        type: boolean
+        required: true
+        default: false
+      force:
+        description: Ignore the adaptive waiting interval (weekly safety cap remains)
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shortsforge-cloud-publisher
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out ShortsForge
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free rendering and voice tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts
+          blender --version | head -n 2
+          ffmpeg -version | head -n 1
+          python -m piper_tts --help >/dev/null
+
+      - name: Render a preview only
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: python tools/shorts_pipeline.py --dry-run
+
+      - name: Render for manual review
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run && inputs.review_only
+        env:
+          SHORTSFORGE_REVIEW_REQUIRED: "true"
+        run: python tools/shorts_pipeline.py --review-only
+
+      - name: Generate and schedule a YouTube Short
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && !inputs.review_only)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          SHORTSFORGE_REVIEW_REQUIRED: ${{ vars.SHORTSFORGE_REVIEW_REQUIRED }}
+          SHORTSFORGE_FORCE: ${{ inputs.force }}
+        run: python tools/shorts_pipeline.py
+
+      - name: Save the rendered video as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shortsforge-video-${{ github.run_number }}
+          path: |
+            dist/shortsforge-short.mp4
+            dist/project.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Persist aggregate learning state
+        if: success() && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add automation/metrics.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update ShortsForge learning state"
+            git push
+          fi
