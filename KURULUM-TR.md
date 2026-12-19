@@ -19,7 +19,7 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
 ### OAuth ve YouTube kısıtlamaları
 
 - Google Cloud'da External uygulama Testing durumundaysa YouTube kapsamları için alınan refresh token 7 gün sonra sona erebilir. Tek hesap için Google Console'da Personal modu sunuluyorsa bu seçenek uygundur. Aksi durumda kesintisiz otomasyon için gerekli Production / doğrulama adımlarını tamamla. Token iptal edilirse veya süresi dolarsa GitHub secret'ını yeni token ile değiştir.
-- 28 Temmuz 2020'den sonra oluşturulmuş ve YouTube API Services denetimini geçmemiş API projeleriyle yüklenen videolar özel (private) görünümle sınırlandırılabilir. ShortsForge videoları önce private olarak yükler ve YouTube publishAt zamanını ayarlar; bu kısıtlamayı aşmaz. Videoların herkese açık yayınlanmasını beklemeden önce Google/YouTube denetim koşullarını tamamla.
+- YouTube, 2 Kasım 2026 tarihinde doğrulanmamış API projelerinden yapılan yüklemelerin otomatik olarak private kalmasına ilişkin eski kuralı kaldırdı. ShortsForge yine de publishAt zamanlaması için videoyu private yükler; YouTube zamanı geldiğinde zamanlanmış yayını işler. Kanal, hesap, OAuth, kota ve güncel YouTube politikaları yayınlamayı etkileyebilir.
 - OAuth erişim belirteçleri sadece GitHub Actions Secrets üzerinden okunur. Kod, video dosyası, workflow artifact ve metrics.json içine token yazılmaz.
 
 ## Bulut yayınlama nasıl çalışır?
