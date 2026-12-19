@@ -1,4 +1,4 @@
-# ShortsForge v0.6.0 — Kurulum ve kullanım
+# ShortsForge v0.7.0 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -14,8 +14,8 @@
 1. Hikâyeni oluşturup sahneleri düzenle.
 2. `Export Blender project` düğmesine bas. Telefonda Python dosyası indirilebilir; ancak Blender render işlemini çalıştırmak için Blender 3.6+ kurulu bir bilgisayar gerekir.
 3. İndirilen `*-blender-render.py` dosyasını Blender 3.6+ ve FFmpeg kurulu bilgisayara aktar. `ffmpeg` komutunun PATH içinde olduğundan emin ol.
-4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Blender sahneyi PNG kareler olarak render eder; sistem FFmpeg bu kareleri H.264 MP4'e dönüştürür ve ayrıca `.blend` proje dosyası kaydedilir.
-5. Bu, ücretsiz yerel Blender aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
+4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Blender; saç, yüz, kıyafet detayları ve karaktere özel aksesuarları olan blok karakterler kurar. Orman, okul, oda, şehir, uzay ve spawn alanı gibi temalı sahneler oluşturur; kol/bacak eklemlerini ayrı pivotlarla hareket ettirir ve geniş, yakın, ikili çekimler arasında kamera hareketi uygular. Sahneyi PNG kareler olarak render eder; sistem FFmpeg kareleri H.264 MP4'e dönüştürür ve ayrıca `.blend` proje dosyası kaydedilir.
+5. Bu, ücretsiz yerel, sinematik Blender render aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
 
 ## Ücretsiz Kaggle render aktarımı
 
