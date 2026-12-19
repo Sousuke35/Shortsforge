@@ -43,7 +43,7 @@ const TURKISH_STORIES = {
       ["İlk merhaba", "Bir gün yanına oturup Oynamak ister misin? diye yazdı. Oyuncu, Birini bekliyorum, diye cevap verdi.", "BİRİNİ BEKLİYORDU"],
       ["Verilen söz", "Bütün öğleden sonra birlikte oynadılar. Ayrılmadan önce en yakın arkadaşının bir gün geri döneceğine söz verdiğini anlattı.", "YILLAR ÖNCE VERİLEN SÖZ"],
       ["Boş bank", "Lily ertesi gün geri döndü ama bank boştu. Oturduğu yerde küçük bir kâğıt kalp duruyordu.", "BANK BOŞTU"],
-      ["Gerçek", "Daha eski bir oyuncu, hesabın yıllar önce oyunu bırakan kardeşine ait olduğunu söyledi.", "YILLARDIR BEKLİYORDU"],
+      ["Gerçek ortaya çıktı", "Daha eski bir oyuncu, hesabın yıllar önce oyunu bırakan kardeşine ait olduğunu söyledi.", "YILLARDIR BEKLİYORDU"],
       ["Son", "Lily her gün çeşmenin yanına bir kalp bıraktı. Arkadaşını geri getiremezdi ama bankın bir daha yalnız kalmasına izin vermedi.", "BAZI SÖZLER UNUTULMAMALI"]
     ]
   },
@@ -84,6 +84,7 @@ export function localizeStory(story, locale = "en") {
           "Gizli oda": "A hidden room",
           "Mesaj": "The message",
           "Gerçek": "The reveal",
+          "Gerçek ortaya çıktı": "The truth",
           "Kural": "The rule",
           "Geri sayım": "The countdown",
           "Ayak sesleri": "Footsteps",
