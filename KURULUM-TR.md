@@ -13,7 +13,7 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
    - https://www.googleapis.com/auth/youtube.readonly
    Çevrimdışı erişim (offline access) iste; böylece zamanlanmış işler için refresh token alırsın.
 6. OAuth istemcisini Google OAuth Playground ile bağlarken kendi Client ID ve Client Secret değerlerini kullan. Redirect URI olarak https://developers.google.com/oauthplayground ekle. İzin verip refresh token'ı aldıktan sonra yalnızca YOUTUBE_REFRESH_TOKEN GitHub secret'ına kaydet.
-7. GitHub → Actions → ShortsForge cloud production → Run workflow yolunu aç. İlk denemede dry_run seçeneğini işaretli bırak. İş bitince shortsforge-review artifact'inden MP4'ü indirip incele. Sadece inceleme çıktısı almak için dry_run kapalı, review_only açık çalıştır.
+7. GitHub → Actions → ShortsForge cloud production → Run workflow yolunu aç. İlk denemede dry_run seçeneğini işaretli bırak. İş bitince shortsforge-review artifact'inden MP4'ü indirip incele. Sadece inceleme çıktısı almak için dry_run kapalı, review_only açık çalıştır. İnceleme artifact'i 7 gün saklanır; onaylayıp yüklemek için bu süre içinde ilk çalıştırma numarasını approval_run_id alanına gir.
 8. Onayladığın aynı videoyu yayınlamak için workflow'u yeniden çalıştır ve approval_run_id alanına ilk preview çalıştırmasının numarasını gir. Böylece aynı MP4 yeniden render edilmeden yüklenir. Yeni video üretmek için approval_run_id alanını boş bırak.
 
 ### OAuth ve YouTube kısıtlamaları
@@ -34,7 +34,7 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
 ### Ücretsiz kullanım sınırları
 
 - Workflow standart GitHub-hosted runner kullanır; GitHub public depolardaki standart runner kullanımını ücretsiz listeler. Yine de çalışma süresi, kuyruk, süre aşımı ve servis politikaları vardır; sınırsız 7/24 bilgisayar veya GPU değildir.
-- Qwen3-1.7B Q8_0 (yaklaşık 1,83 GB) özgün Türkçe/İngilizce senaryoyu runner CPU'sunda üretir. Piper, Türkçe/İngilizce sinir ağı tabanlı seslendirmeyi yapar. Blender/FFmpeg 3D sahneleri videoya dönüştürür. Model dosyaları çalışma sırasında indirilir ve Git deposuna eklenmez.
+- Qwen3-1.7B Q8_0 (yaklaşık 1,83 GB) özgün Türkçe/İngilizce senaryoyu runner CPU'sunda üretir; model indirmesi SHA-256 ile doğrulanır. Piper, Türkçe/İngilizce sinir ağı tabanlı seslendirmeyi yapar. Blender/FFmpeg 3D sahneleri videoya dönüştürür. Model dosyaları çalışma sırasında indirilir ve Git deposuna eklenmez.
 - YouTube API erişimi Google kota, OAuth ve denetim koşullarına tabidir.
 - Bulut runner'ında Qwen3 yerel modeliyle özgün senaryo taslağı oluşturulur; JSON yapısı, sahne sayısı ve metin uzunlukları doğrulanır. Model çıktısı bozuksa üretim hata verir; teşhis için SHORTSFORGE_TEMPLATE_ONLY=true ile şablon modunu kullanabilirsin. Görseller diffusion resmi değil procedural Blender/Three.js 3D sahneleridir; anlatım Piper neural TTS sentetik sestir. Video açıklamasında sentetik ses ve üretim yöntemi belirtilir.
 
