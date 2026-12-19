@@ -272,9 +272,9 @@ class YouTubeClient:
             "The story was assembled from editable built-in templates. "
         )
         description = (
-            f"An original {language_name.lower()} animated short created with ShortsForge.\\n\\n"
+            f"An original {language_name.lower()} animated short created with ShortsForge.\n\n"
             + script_note
-            + "Narration uses a synthetic AI voice. Characters and scenes are procedural 3D renders.\\n\\n"
+            + "Narration uses a synthetic AI voice. Characters and scenes are procedural 3D renders.\n\n"
             + f"#Shorts #ShortsForgeAuto #sfgenre_{genre} #sflang_{locale}"
         )
         metadata = {
