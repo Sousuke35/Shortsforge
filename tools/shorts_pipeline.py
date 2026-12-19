@@ -20,6 +20,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import wave
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -263,7 +264,9 @@ class YouTubeClient:
         return result
 
     def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
-        title = str(project.get("title") or "ShortsForge story")[:95]
+        title = re.sub(r"[<>\\r\\n]", "", str(project.get("title") or "ShortsForge story")).strip()[:95]
+        if not title:
+            title = "ShortsForge story"
         genre = project.get("genre", "mystery")
         locale = project.get("locale", "en")
         language_name = "Turkish" if locale == "tr" else "English"
@@ -521,6 +524,25 @@ def generate_ai_story(project: dict) -> dict:
     raise RuntimeError(f"The local story model failed validation after two attempts: {last_error}")
 
 
+def synthesize_piper_lines(lines: list[str], model_path: Path, output_dir: Path) -> list[Path]:
+    """Load Piper once and write one speech WAV per scene using its Python API."""
+    try:
+        from piper_tts import PiperVoice
+    except ImportError as error:
+        raise RuntimeError("The Piper neural voice runtime is missing. Install piper-tts.") from error
+    output_dir.mkdir(parents=True, exist_ok=True)
+    voice = PiperVoice.load(str(model_path))
+    outputs = []
+    for index, line in enumerate(lines, start=1):
+        output = output_dir / f"{index:04d}.wav"
+        with wave.open(str(output), "wb") as wav_file:
+            voice.synthesize_wav(line, wav_file)
+        if not output.exists() or output.stat().st_size <= 44:
+            raise RuntimeError(f"Piper did not produce a valid voice file for scene {index}.")
+        outputs.append(output)
+    return outputs
+
+
 def generate_voice_audio(project: dict, work_dir: Path) -> Path:
     locale = project.get("locale", "en")
     voice = VOICE_MODELS.get(locale)
@@ -533,17 +555,10 @@ def generate_voice_audio(project: dict, work_dir: Path) -> Path:
     download_file(voice["base"] + voice["config"], config_path)
     raw_dir = work_dir / "voice-raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    text_file = work_dir / "voice-lines.txt"
     lines = [re.sub(r"\s+", " ", str(scene.get("narration", "")).strip()) for scene in project["scenes"]]
     if any(not line for line in lines):
         raise RuntimeError("Each scene needs narration before voice generation.")
-    text_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    command = [
-        sys.executable, "-m", "piper_tts", "-m", str(model_path),
-        "--input-file", str(text_file), "--output-dir", str(raw_dir)
-    ]
-    subprocess.run(command, check=True, cwd=work_dir, timeout=900)
-    raw_files = sorted(raw_dir.glob("*.wav"), key=lambda path: (0, int(path.stem)) if path.stem.isdigit() else (1, path.stem))
+    raw_files = synthesize_piper_lines(lines, model_path, raw_dir)
     if len(raw_files) != len(project["scenes"]):
         raise RuntimeError(f"Piper returned {len(raw_files)} voice clips for {len(project['scenes'])} scenes.")
     ffmpeg = shutil.which("ffmpeg")
