@@ -18,7 +18,7 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
 
 ### OAuth ve YouTube kısıtlamaları
 
-- Google Cloud'da External uygulama Testing durumundaysa YouTube kapsamları için alınan refresh token 7 gün sonra sona erebilir. Tek hesap için Google Console'da Personal modu sunuluyorsa bu seçenek uygundur. Aksi durumda kesintisiz otomasyon için gerekli Production / doğrulama adımlarını tamamla. Token iptal edilirse veya süresi dolarsa GitHub secret'ını yeni token ile değiştir.
+- Google Cloud'da External uygulama Testing durumundaysa YouTube kapsamları için alınan refresh token 7 gün sonra sona erer. Google ayrıca tek kişilik Personal audience türünü sunar: yalnızca projeyi oluşturan Google hesabının yetkilendirmesine izin verir ve daha sonra External/Internal türüne çevrilemez. Sadece kendi kanalını bağlayacaksan ve bu seçenek görünüyorsa Personal kullan. Aksi durumda External + Production durumuna geç ve istenen kapsamlar için gerekli doğrulamaları tamamla. Token iptal edilirse veya süresi dolarsa GitHub secret'ını yeni token ile değiştir.
 - YouTube, 2 Kasım 2026 tarihinde doğrulanmamış API projelerinden yapılan yüklemelerin otomatik olarak private kalmasına ilişkin eski kuralı kaldırdı. ShortsForge yine de publishAt zamanlaması için videoyu private yükler; YouTube zamanı geldiğinde zamanlanmış yayını işler. Kanal, hesap, OAuth, kota ve güncel YouTube politikaları yayınlamayı etkileyebilir.
 - OAuth erişim belirteçleri sadece GitHub Actions Secrets üzerinden okunur. Kod, video dosyası, workflow artifact ve metrics.json içine token yazılmaz.
 
@@ -33,7 +33,7 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
 
 ### Ücretsiz kullanım sınırları
 
-- Workflow standart GitHub-hosted runner kullanır; GitHub public depolardaki standart runner kullanımını ücretsiz listeler. Yine de çalışma süresi, kuyruk, süre aşımı ve servis politikaları vardır; sınırsız 7/24 bilgisayar veya GPU değildir.
+- Workflow public depoda standart GitHub-hosted runner kullanır; bu runner kullanımı ücretsizdir. Her iş 60 dakika ile sınırlıdır ve kuyruk/servis politikaları olabilir; 7/24 açık sunucu değildir. GitHub Free planında 500 MB artifact ve repo başına 10 GB Actions cache alanı bulunur. Videolar 7 gün sonra silinir; Qwen3 modeli ilk çalıştırmada cache'e yaklaşık 1,83 GB ekler.
 - Qwen3-1.7B Q8_0 (yaklaşık 1,83 GB) özgün Türkçe/İngilizce senaryoyu runner CPU'sunda üretir; model indirmesi SHA-256 ile doğrulanır. Piper, Türkçe/İngilizce sinir ağı tabanlı seslendirmeyi yapar. Blender/FFmpeg 3D sahneleri videoya dönüştürür. Model dosyaları çalışma sırasında indirilir ve Git deposuna eklenmez.
 - YouTube API erişimi Google kota, OAuth ve denetim koşullarına tabidir.
 - Bulut runner'ında Qwen3 yerel modeliyle özgün senaryo taslağı oluşturulur; JSON yapısı, sahne sayısı ve metin uzunlukları doğrulanır. Model çıktısı bozuksa üretim hata verir; teşhis için SHORTSFORGE_TEMPLATE_ONLY=true ile şablon modunu kullanabilirsin. Görseller diffusion resmi değil procedural Blender/Three.js 3D sahneleridir; anlatım Piper neural TTS sentetik sestir. Video açıklamasında sentetik ses ve üretim yöntemi belirtilir.
