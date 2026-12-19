@@ -150,10 +150,10 @@ def cadence_hours(state: dict, now: datetime | None = None) -> int:
         return 36
     ratio = new_median / old_median
     if ratio >= 1.2:
-        return 24
+        return 22
     if ratio <= 0.65:
-        return 72
-    return 48
+        return 70
+    return 46
 
 
 def cadence_allows_publish(state: dict, now: datetime | None = None, force: bool = False) -> tuple[bool, str]:
@@ -476,7 +476,8 @@ def main() -> int:
         client = YouTubeClient(client_id, client_secret, refresh_token)
         latest = client.recent_shortsforge_videos()
         state["recentVideos"] = merge_metrics(state.get("recentVideos", []), latest)
-        allowed, message = cadence_allows_publish(state, force=args.force)
+        force = args.force or os.environ.get("SHORTSFORGE_FORCE", "false").lower() == "true"
+        allowed, message = cadence_allows_publish(state, force=force)
         if not allowed:
             print(message)
             state["lastRunAt"] = utc_now().isoformat()
