@@ -206,6 +206,11 @@ def load_json_url(url: str, headers: dict | None = None, data: bytes | None = No
         raise RuntimeError(f"Could not reach Google APIs: {error.reason}") from error
 
 
+def sanitize_youtube_title(value: str) -> str:
+    title = re.sub(r"[<>\r\n]", "", str(value or "")).strip()[:95]
+    return title or "ShortsForge story"
+
+
 class YouTubeClient:
     def __init__(self, client_id: str, client_secret: str, refresh_token: str):
         if not all((client_id, client_secret, refresh_token)):
@@ -262,11 +267,6 @@ class YouTubeClient:
                 "comments": int(stats.get("commentCount", 0))
             })
         return result
-
-def sanitize_youtube_title(value: str) -> str:
-    title = re.sub(r"[<>\r\n]", "", str(value or "")).strip()[:95]
-    return title or "ShortsForge story"
-
 
     def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
         title = sanitize_youtube_title(project.get("title", ""))
