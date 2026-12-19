@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import os
 import random
 import re
@@ -245,8 +246,7 @@ class YouTubeClient:
             locale_match = re.search(r"#sflang_(tr|en)", description)
             stats = item.get("statistics", {})
             result.append({
-                "id": item.get("id"),
-                "title": snippet.get("title", ""),
+                "id": hashlib.sha256(str(item.get("id", "")).encode("utf-8")).hexdigest()[:16],
                 "publishedAt": snippet.get("publishedAt"),
                 "genre": genre_match.group(1) if genre_match else "mystery",
                 "locale": locale_match.group(1) if locale_match else "en",
@@ -508,10 +508,8 @@ def main() -> int:
     video_id = uploaded.get("id")
     if not video_id:
         raise RuntimeError("YouTube did not return a video ID after upload.")
-    snippet = uploaded.get("snippet", {})
     record = {
-        "id": video_id,
-        "title": snippet.get("title", project["title"]),
+        "id": hashlib.sha256(str(video_id).encode("utf-8")).hexdigest()[:16],
         "publishedAt": publish_at.isoformat(),
         "genre": genre,
         "locale": locale,
@@ -524,7 +522,7 @@ def main() -> int:
     state["lastSelected"] = {"genre": genre, "locale": locale}
     state["lastRunAt"] = utc_now().isoformat()
     save_state(state)
-    print(f"Scheduled YouTube video {video_id} for {publish_at.astimezone(ISTANBUL).isoformat()}.")
+    print(f"Short scheduled for {publish_at.astimezone(ISTANBUL).isoformat()}.")
     return 0
 
 
