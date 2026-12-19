@@ -32,7 +32,7 @@ jobs:
       - name: Install Blender and FFmpeg for real MP4 smoke test
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
           blender --version | head -n 2
           ffmpeg -version | head -n 1
       - name: Render and verify a real vertical H.264 MP4
