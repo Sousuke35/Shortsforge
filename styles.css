@@ -45,3 +45,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .library-delete{display:inline-block;margin:8px 0 0 10px;border:1px solid #5a3543;background:#21141c;color:#e9a0af;border-radius:5px;padding:4px 7px;font-size:8px}.library-delete:hover{background:#351d29}
 
 
+
+
+.settings-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.settings-actions .secondary-button{display:inline-flex;align-items:center;justify-content:center;margin-top:0;min-height:40px;text-decoration:none;white-space:nowrap}
+.cloud-settings-row{align-items:flex-start}
+@media(max-width:520px){.cloud-settings-row .settings-actions{width:100%;justify-content:flex-start}.settings-actions .secondary-button{flex:1 1 100%}}
