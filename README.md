@@ -1,6 +1,6 @@
 # ShortsForge v0.8.0
 
-ShortsForge is a mobile-first story studio with an optional cloud production workflow. The original browser editor, 3D scene engine, local video library, Blender export, and Kaggle handoff remain in place. The cloud workflow can create a bilingual story, render vertical 9:16 scenes, add a neural synthetic voice, and schedule the resulting MP4 on the connected YouTube channel.
+ShortsForge is a mobile-first story studio with an optional cloud production workflow. The original browser editor, 3D scene engine, local video library, Blender export, and Kaggle handoff remain in place. The cloud workflow generates original bilingual scripts with a small local Qwen language model, renders vertical 9:16 scenes, adds a neural synthetic Piper voice, and can schedule the resulting MP4 on the connected YouTube channel.
 
 ## Included
 
@@ -10,8 +10,8 @@ ShortsForge is a mobile-first story studio with an optional cloud production wor
 - Three.js WebGL scenes with CC0 block-style characters, themed environments, actions, camera moves, and captions embedded in the render.
 - Browser-only preview, optional user-provided narration, IndexedDB video library, and WebM/MP4 export.
 - Optional Blender cinematic render and manual Kaggle notebook export.
-- Cloud production workflow in .github/workflows/auto-shorts.yml. It uses a standard GitHub-hosted runner, Blender, FFmpeg, and Piper neural TTS. English and Turkish narration are rendered into the final MP4.
-- Optional YouTube OAuth connection using GitHub Actions secrets. Uploaded videos are scheduled as private videos for 20:15 Europe/Istanbul; YouTube controls whether they can become public based on the connected API project's audit status.
+- Cloud production workflow in .github/workflows/auto-shorts.yml. It uses a standard GitHub-hosted runner, Qwen2.5-1.5B-Instruct (Q4_K_M), Blender, FFmpeg, and Piper neural TTS. The Qwen model drafts the English or Turkish script on the runner CPU; Piper creates the matching voice track and Blender renders the scenes.
+- Optional YouTube OAuth connection using GitHub Actions secrets. Videos are uploaded as private with a future publishAt value for 20:15 Europe/Istanbul, as required by YouTube's scheduling API; YouTube handles public release at the scheduled time.
 - Basic performance adaptation from view counts per day. It explores under-tested genre/language pairs, learns which pairs perform better, changes the minimum gap between uploads, and enforces a maximum of five Shorts per rolling seven-day period.
 - A review-only workflow that renders a video artifact without publishing it. The manual workflow's default is dry-run, so the first click cannot upload a video by accident.
 
@@ -32,10 +32,10 @@ As of 2 November 2026, YouTube reversed the older rule that restricted uploads f
 
 ## Cost and operating limits
 
-- The cloud workflow is designed around public-repository GitHub Actions standard runners, which GitHub currently lists as free. It still has runner timeouts, queue delays, and service policies; it is not unlimited 24/7 compute.
-- Piper, Blender, and FFmpeg are open-source tools. The two voice models are downloaded into the temporary runner cache and are not committed to this repository.
-- YouTube API access is subject to Google's quota, OAuth, audit, and policy requirements. No paid AI API is called.
-- The renderer creates procedural 3D visuals and the story text comes from editable built-in templates. Piper supplies neural synthetic narration. This version does not call a hosted large language model or generate images with a diffusion model; no unlimited AI generation is claimed.
+- The cloud workflow is designed around public-repository GitHub Actions standard runners, which GitHub currently lists as free. It still has runner timeouts, queue delays, and service policies; it is not unlimited 24/7 compute. The Qwen Q4 model adds about 1.12 GB to the initial download and runs on CPU; model caching reduces repeated downloads.
+- Qwen2.5-1.5B-Instruct is an Apache-2.0 open-weight language model. Piper, Blender, FFmpeg, and llama.cpp runtime are open-source tools. The Qwen and voice model files are downloaded into the temporary runner cache and are not committed to this repository.
+- YouTube API access is subject to Google's quota, OAuth consent, account and current policy requirements. No paid AI API is called.
+- Story scripts are drafted by a small local Qwen model on the temporary runner, with structural validation and a built-in template bypass for troubleshooting. Piper supplies neural synthetic narration. The visuals are procedural Three.js/Blender 3D scenes rather than diffusion-generated images; this version does not call a hosted AI API. Small local models can still make weak or inaccurate creative choices, so review the first outputs.
 - automation/metrics.json stores limited aggregate learning data (hashed video identifiers, upload dates, language/genre and view counts) in the public repository. It contains no OAuth credentials, access tokens, refresh tokens, private video URLs, or video titles.
 - Scheduled GitHub Actions run on the repository's default branch. GitHub may disable scheduled workflows in public repositories after 60 days without repository activity; check the Actions tab periodically.
 
@@ -49,10 +49,11 @@ python3 server.py
 
 Open http://localhost:8000. On Windows, python server.py is also supported. Run npm test (Node.js and Python are required).
 
-The cloud pipeline can also be dry-run locally on a Linux machine with Blender, FFmpeg, Node.js, Python, and piper-tts installed:
+The cloud pipeline can also be dry-run locally on a Linux machine with Blender, FFmpeg, Node.js, Python, piper-tts, and llama-cpp-python installed:
 
 ~~~bash
 python -m pip install piper-tts
+python -m pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 python tools/shorts_pipeline.py --dry-run
 ~~~
 
