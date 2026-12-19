@@ -13,8 +13,8 @@
 
 1. Hikâyeni oluşturup sahneleri düzenle.
 2. `Export Blender project` düğmesine bas. Telefonda Python dosyası indirilebilir; ancak Blender render işlemini çalıştırmak için Blender 3.6+ kurulu bir bilgisayar gerekir.
-3. İndirilen `*-blender-render.py` dosyasını Blender kurulu bilgisayara aktar.
-4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Betik `.blend` proje dosyası ve H.264 MP4 üretir.
+3. İndirilen `*-blender-render.py` dosyasını Blender 3.6+ ve FFmpeg kurulu bilgisayara aktar. `ffmpeg` komutunun PATH içinde olduğundan emin ol.
+4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Blender sahneyi PNG kareler olarak render eder; sistem FFmpeg bu kareleri H.264 MP4'e dönüştürür ve ayrıca `.blend` proje dosyası kaydedilir.
 5. Bu, ücretsiz yerel Blender aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
 
 ## Ücretsiz Kaggle render aktarımı
@@ -59,6 +59,6 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 
 ## Testler
 
-Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür.
+Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür. GitHub Actions ayrıca Blender ve FFmpeg kurup kısa bir sahneyi gerçekten render eder; MP4'ün H.264 codec'ini ve dikey ölçülerini doğrular.
 
 **Güvenlik notu:** FFmpeg ile MP4 dönüştürme yalnızca aynı cihazdan (localhost) gelen istekleri kabul eder. Uzak sunucuya kurulan sürümde dönüştürme uç noktası kapalıdır; tarayıcı destekliyorsa doğrudan WebM dışa aktarılır.
