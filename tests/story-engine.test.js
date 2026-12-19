@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStory, createBlankScene } from '../story-engine.js';
+import { localizeStory } from '../story-locales.js';
 
 const genres = ['mystery', 'horror', 'friendship', 'betrayal'];
 const durations = [
@@ -80,4 +81,29 @@ test('Kaggle notebook packages the story script and a manual free-session workfl
   assert.match(downloadCell, /FileLink/);
   assert.match(downloadCell, /shortsforge-render\.mp4/);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(notebook)));
+});
+
+test('localizes every built-in story genre into Turkish without losing scene metadata', () => {
+  for (const genre of genres) {
+    const english = createStory({ genre, length: 60 });
+    const turkish = localizeStory(english, 'tr');
+    assert.equal(turkish.locale, 'tr');
+    assert.equal(turkish.scenes.length, english.scenes.length);
+    assert.notEqual(turkish.title, english.title);
+    for (let index = 0; index < turkish.scenes.length; index++) {
+      assert.notEqual(turkish.scenes[index].title, english.scenes[index].title);
+      assert.notEqual(turkish.scenes[index].narration, english.scenes[index].narration);
+      assert.ok(turkish.scenes[index].caption.length > 0);
+      assert.equal(turkish.scenes[index].duration, english.scenes[index].duration);
+      assert.equal(turkish.scenes[index].mood, english.scenes[index].mood);
+    }
+  }
+});
+
+test('keeps English stories unchanged and marks the locale', () => {
+  const story = createStory({ genre: 'mystery', length: 30 });
+  const localized = localizeStory(story, 'en');
+  assert.equal(localized.locale, 'en');
+  assert.equal(localized.title, story.title);
+  assert.deepEqual(localized.scenes, story.scenes);
 });

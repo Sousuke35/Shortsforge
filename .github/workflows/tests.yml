@@ -22,13 +22,17 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check story-locales.js
           node --check story-engine.js
           node --check scene-engine.js
           node --check audio-engine.js
           node --check service-worker.js
           node --check tools/kaggle-notebook.js
+          node --check tools/generate-short.js
+      - name: Validate cloud workflow YAML
+        run: ruby -e "require 'yaml'; YAML.parse_file('.github/workflows/auto-shorts.yml')"
       - name: Compile Python server
-        run: python -m py_compile server.py tools/blender_render.py tests/blender_smoke_test.py
+        run: python -m py_compile server.py tools/blender_render.py tools/shorts_pipeline.py tests/blender_smoke_test.py
       - name: Install Blender and FFmpeg for real MP4 smoke test
         run: |
           sudo apt-get update -qq

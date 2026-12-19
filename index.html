@@ -28,7 +28,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="local-card"><span class="local-dot"></span><div><b>Local-first studio</b><small>No paid API connected</small></div></div>
-        <div class="sidebar-version">SHORTSFORGE <span>v0.7.0</span></div>
+        <div class="sidebar-version">SHORTSFORGE <span>v0.8.0</span></div>
       </div>
     </aside>
 
@@ -47,11 +47,12 @@
         <div class="studio-grid">
           <section class="editor-column">
             <div class="panel setup-panel">
-              <div class="panel-heading"><div><span class="step">01</span><div><h2>Story setup</h2><p>Choose a direction for your next Short.</p></div></div><span class="tiny-tag">ENGLISH</span></div>
+              <div class="panel-heading"><div><span class="step">01</span><div><h2>Story setup</h2><p>Choose a direction for your next Short.</p></div></div><span class="tiny-tag" id="story-language-label">ENGLISH</span></div>
               <div class="field-row">
                 <label class="field"><span>STORY GENRE</span><select id="genre"><option value="mystery">Mystery / Plot twist</option><option value="horror">Roblox horror</option><option value="friendship">Friendship / Emotional</option><option value="betrayal">Betrayal / Drama</option></select></label>
                 <label class="field"><span>VIDEO LENGTH</span><select id="length"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option></select></label>
               </div>
+              <label class="field full-field"><span>STORY LANGUAGE</span><select id="story-language"><option value="en" selected>English</option><option value="tr">Türkçe</option></select></label>
               <label class="field full-field"><span>VIDEO TITLE</span><input id="video-title" maxlength="72" placeholder="Auto-filled from the story, or enter your own title" /></label>
               <div class="workflow-label"><span>WORKFLOW</span><span class="muted-label">Choose how much control you want</span></div>
               <div class="workflow-switch" role="group" aria-label="Workflow mode">
@@ -111,9 +112,10 @@
         <div class="panel settings-panel">
           <div class="settings-row"><div><b>Voice preview</b><p>Choose a voice installed in your browser or operating system. Preview speech is not embedded in the video export.</p></div><select id="voice-select" class="settings-select"><option value="">Default browser voice</option></select></div>
           <div class="settings-row"><div><b>Render quality</b><p>720 × 1280 at 30 FPS on larger screens; 540 × 960 at 24 FPS on compact screens. MP4 conversion requires the optional local FFmpeg helper.</p></div><span class="setting-value">HD vertical</span></div>
-          <div class="settings-row"><div><b>Data and privacy</b><p>Drafts, rendered videos, and render history are stored in this browser. No analytics or cloud upload is configured.</p></div><span class="setting-value green">Local only</span></div>
+          <div class="settings-row"><div><b>Data and privacy</b><p>Drafts and local renders stay in this browser. Optional cloud publishing runs on GitHub Actions; OAuth credentials are stored as GitHub Secrets, never in this page.</p></div><span class="setting-value green">Local + cloud</span></div>
+          <div class="settings-row cloud-settings-row"><div><b>Cloud autopilot</b><p>Generate bilingual Shorts, render neural narration, review a draft or schedule a YouTube upload. Setup requires the free GitHub Actions workflow and your own Google OAuth secrets.</p></div><div class="settings-actions"><a class="secondary-button external-action" href="https://github.com/Sousuke35/Shortsforge/actions/workflows/auto-shorts.yml" target="_blank" rel="noopener noreferrer">Open automation ↗</a><a class="secondary-button external-action" href="https://github.com/Sousuke35/Shortsforge/settings/secrets/actions" target="_blank" rel="noopener noreferrer">Connect YouTube ↗</a><a class="secondary-button external-action" href="https://github.com/Sousuke35/Shortsforge/blob/main/KURULUM-TR.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div></div>
           <div class="settings-row"><div><b>Clear local history</b><p>Remove saved video files, render history, and locally stored story drafts. Downloaded copies stay in your Downloads folder.</p></div><button class="danger-button" id="clear-history">Clear history</button></div>
-          <div class="settings-footnote">ShortsForge v0.7.0 • Three.js 3D studio with eight rigged CC0 blocky characters, cinematic accessories, scene-aware actions and changing camera shots.</div>
+          <div class="settings-footnote">ShortsForge v0.8.0 • Three.js 3D studio with eight rigged CC0 blocky characters, cinematic accessories, scene-aware actions and changing camera shots.</div>
         </div>
       </section>
       <footer class="page-footer"><span>SHORTSFORGE STUDIO</span><span>Made for original stories <b>✦</b></span></footer>

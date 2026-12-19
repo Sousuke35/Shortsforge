@@ -2,13 +2,14 @@ import { createStory, createBlankScene } from './story-engine.js';
 import { drawScene } from './scene-engine.js';
 import { AudioEngine } from './audio-engine.js';
 import { buildKaggleNotebook } from './tools/kaggle-notebook.js';
+import { localizeStory } from './story-locales.js';
 
 
 const $ = (selector) => document.querySelector(selector);
 const state = {
   mode: 'review', story: null, scenes: [], selectedScene: 0,
   previewing: false, previewStartedAt: 0, previewElapsed: 0, previewRaf: 0,
-  currentVideoUrl: '', currentAudioUrl: '', history: loadHistory(), voice: null
+  currentVideoUrl: '', currentAudioUrl: '', history: loadHistory(), voice: null, locale: 'en'
 };
 const canvas = $('#scene-canvas');
 const isCompactDevice = window.matchMedia('(max-width: 520px)').matches;
@@ -105,7 +106,7 @@ async function downloadStoredVideo(id) {
 }
 
 function persistDraft() {
-  try { localStorage.setItem('shortsforge-draft', JSON.stringify({ title: $('#video-title').value, genre: $('#genre').value, length: $('#length').value, mode: state.mode, scenes: state.scenes })); }
+  try { localStorage.setItem('shortsforge-draft', JSON.stringify({ title: $('#video-title').value, genre: $('#genre').value, length: $('#length').value, mode: state.mode, locale: $('#story-language').value, scenes: state.scenes })); }
   catch { showToast('Browser storage is full. The current draft is still available until you close this tab.', 'error'); }
 }
 function restoreDraft() {
@@ -116,8 +117,13 @@ function restoreDraft() {
     if (draft.title) $('#video-title').value = draft.title;
     if (draft.genre) $('#genre').value = draft.genre;
     if (draft.length) $('#length').value = draft.length;
+    if (draft.locale === 'tr' || draft.locale === 'en') { $('#story-language').value = draft.locale; state.locale = draft.locale; updateLanguageLabel(); }
     document.querySelectorAll('.workflow-option').forEach((button) => button.classList.toggle('selected', button.dataset.mode === state.mode));
   } catch { try { localStorage.removeItem('shortsforge-draft'); } catch { /* Opaque origins and private tabs may block storage. */ } }
+}
+function updateLanguageLabel() {
+  const label = $('#story-language-label');
+  if (label) label.textContent = $('#story-language').value === 'tr' ? 'TÜRKÇE' : 'ENGLISH';
 }
 function showToast(message, type = 'info') {
   const toast = $('#toast'); toast.textContent = message; toast.className = `toast show ${type === 'error' ? 'error' : ''}`;
@@ -193,7 +199,11 @@ function renderSceneCards() {
   updatePreviewFrame();
 }
 function newStory() {
-  const story = createStory({ genre: $('#genre').value, length: Number($('#length').value), title: $('#video-title').value });
+  const customTitle = $('#video-title').value.trim();
+  const locale = $('#story-language').value;
+  const story = localizeStory(createStory({ genre: $('#genre').value, length: Number($('#length').value) }), locale);
+  if (customTitle) story.title = customTitle;
+  state.locale = locale;
   state.story = story; state.scenes = story.scenes; state.selectedScene = 0; state.previewElapsed = 0;
   $('#video-title').value = story.title;
   renderSceneCards(); stopPreview(); persistDraft(); showToast(`${story.scenes.length} scenes created. Edit them before rendering.`);
@@ -234,7 +244,8 @@ function populateVoices() {
   const selector = $('#voice-select');
   if (!('speechSynthesis' in window)) { selector.disabled = true; return; }
   const fill = () => {
-    const voices = speechSynthesis.getVoices().filter((voice) => /en/i.test(voice.lang));
+    const languagePattern = $('#story-language').value === 'tr' ? /^tr/i : /^en/i;
+    const voices = speechSynthesis.getVoices().filter((voice) => languagePattern.test(voice.lang));
     const current = selector.value;
     selector.innerHTML = '<option value="">Default browser voice</option>' + voices.map((voice, index) => `<option value="${index}">${safeText(voice.name)} (${safeText(voice.lang)})</option>`).join('');
     if ([...selector.options].some((option) => option.value === current)) selector.value = current;
@@ -247,7 +258,9 @@ function speakScene() {
   if (!('speechSynthesis' in window)) { showToast('Speech preview is not supported by this browser.', 'error'); return; }
   const utterance = new SpeechSynthesisUtterance(scene.narration);
   const voiceIndex = $('#voice-select').value;
-  const voices = speechSynthesis.getVoices().filter((voice) => /en/i.test(voice.lang));
+  const languagePattern = $('#story-language').value === 'tr' ? /^tr/i : /^en/i;
+  const voices = speechSynthesis.getVoices().filter((voice) => languagePattern.test(voice.lang));
+  utterance.lang = $('#story-language').value === 'tr' ? 'tr-TR' : 'en-US';
   if (voiceIndex !== '' && voices[Number(voiceIndex)]) utterance.voice = voices[Number(voiceIndex)];
   utterance.rate = 1.02; utterance.pitch = 1.0; speechSynthesis.cancel(); speechSynthesis.speak(utterance);
 }
@@ -495,10 +508,19 @@ $('#clear-history').addEventListener('click', async () => {
 });
 $('#video-title').addEventListener('change', () => { if (state.story) state.story.title = $('#video-title').value; persistDraft(); });
 $('#voice-select').addEventListener('change', () => { state.voice = $('#voice-select').value; });
+$('#story-language').addEventListener('change', () => {
+  if (state.story && $('#video-title').value.trim() === state.story.title) $('#video-title').value = '';
+  state.story = null;
+  state.locale = $('#story-language').value;
+  updateLanguageLabel();
+  populateVoices();
+  persistDraft();
+  showToast(state.locale === 'tr' ? 'Türkçe hikâye dili seçildi. Yeni hikâyeler Türkçe oluşturulacak.' : 'English story language selected. New stories will be generated in English.');
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.previewing) stopPreview(); });
 
-populateVoices();
 restoreDraft();
+populateVoices();
 renderSceneCards();
 renderLibrary();
 updatePreviewFrame();

@@ -3,3 +3,8 @@ __pycache__/
 .DS_Store
 *.webm
 *.mp4
+.cache/
+dist/
+*.pyc
+.env
+.env.*
