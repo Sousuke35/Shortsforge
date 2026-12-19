@@ -1,5 +1,6 @@
 const TURKISH_STORIES = {
   "The Door That Wasn't There Yesterday": {
+    sourceFirstScene: "A normal morning",
     title: "Dün Orada Olmayan Kapı",
     scenes: [
       ["Sıradan bir sabah", "Alex okuldan çıktığında koridor bomboştu. Ama geri döndüğünde iki dolabın arasında mavi bir kapı duruyordu.", "BU KAPI DÜN YOKTU"],
@@ -11,6 +12,7 @@ const TURKISH_STORIES = {
     ]
   },
   "The Player With No Username": {
+    sourceFirstScene: "A late-night server",
     title: "Kullanıcı Adı Olmayan Oyuncu",
     scenes: [
       ["Gece sunucusu", "Mia gece saat ikide sessiz bir sunucuya katıldı. Çevrimiçi kimse yoktu ama oyuncu sayacı yakında birinin olduğunu gösteriyordu.", "SUNUCUDA BİRİ VARDI"],
@@ -22,6 +24,7 @@ const TURKISH_STORIES = {
     ]
   },
   "Never Look Behind the Spawn Point": {
+    sourceFirstScene: "The rule",
     title: "Doğma Noktasının Arkasına Sakın Bakma",
     scenes: [
       ["Kural", "Oyundaki herkes tek bir kuralı biliyordu: Saat gece yarısını geçince doğma noktasında asla arkana dönme.", "TEK KURAL: ARKANA DÖNME"],
@@ -33,6 +36,7 @@ const TURKISH_STORIES = {
     ]
   },
   "The Friend Who Waited Every Day": {
+    sourceFirstScene: "The quiet player",
     title: "Her Gün Bekleyen Arkadaş",
     scenes: [
       ["Sessiz oyuncu", "Lily her öğleden sonra çeşmenin yanındaki bankta tek başına oturan aynı oyuncuyu görüyordu. Yanına hiç kimse gelmiyordu.", "HEP YALNIZDI"],
@@ -44,9 +48,10 @@ const TURKISH_STORIES = {
     ]
   },
   "My Best Friend Stole My Secret Base": {
+    sourceFirstScene: "The secret",
     title: "En Yakın Arkadaşım Gizli Üssümü Çaldı",
     scenes: [
-      ["Sır", "Ethan haritanın altına gizli bir üs inşa etmek için üç hafta harcadı. Yerini bilen tek kişi en yakın arkadaşı Jay'ddi.", "SADECE BİR KİŞİ BİLİYORDU"],
+      ["Sır", "Ethan haritanın altına gizli bir üs inşa etmek için üç hafta harcadı. Yerini bilen tek kişi en yakın arkadaşı Jay'di.", "SADECE BİR KİŞİ BİLİYORDU"],
       ["Davet", "Jay üssü görmek istedi. Ethan tereddüt etti ama gizli girişi açıp bütün odaları ona gösterdi.", "YANLIŞ KİŞİYE GÜVENDİ"],
       ["Uyarı", "Ertesi sabah bir mesaj belirdi: Üssün keşfedildi. Ethan hemen oyuna girdi.", "ÜS TEHLİKEDE"],
       ["İhanet", "Bütün sandıklar boştu. Kapıların kilidi değişmişti. Duvarda bir tabela vardı: Tur için teşekkürler.", "TUR İÇİN TEŞEKKÜRLER"],
@@ -58,15 +63,13 @@ const TURKISH_STORIES = {
 
 export function localizeStory(story, locale = "en") {
   if (locale !== "tr") return { ...story, locale: "en" };
-  const translated = TURKISH_STORIES[story.title];
+  const translated = Object.values(TURKISH_STORIES).find((candidate) => candidate.sourceFirstScene === story.scenes?.[0]?.title);
   if (!translated) return { ...story, locale: "en" };
   return {
     ...story,
     title: translated.title,
     locale: "tr",
     scenes: story.scenes.map((scene) => {
-      const sourceIndex = Number(scene.title === "A normal morning" || scene.title === "The quiet player" ? 0 : -1);
-      void sourceIndex;
       const translatedScene = translated.scenes.find((entry) => {
         const sourceTitles = {
           "Sıradan bir sabah": "A normal morning",
