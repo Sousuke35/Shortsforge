@@ -39,6 +39,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 SCRIPT_MODEL_PATH = ROOT / ".cache" / "llm" / "qwen3-1.7b-q8_0.gguf"
 SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf"
 SCRIPT_MODEL_MIN_BYTES = 1_500_000_000
+SCRIPT_MODEL_SHA256 = "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
 SCRIPT_MODEL_NAME = "Qwen3-1.7B Q8_0"
 
 VOICE_MODELS = {
@@ -459,7 +460,7 @@ def generate_ai_story(project: dict) -> dict:
         project["scriptEngine"] = "Built-in story template"
         return project
 
-    download_file(SCRIPT_MODEL_URL, SCRIPT_MODEL_PATH, minimum_bytes=SCRIPT_MODEL_MIN_BYTES)
+    download_file(SCRIPT_MODEL_URL, SCRIPT_MODEL_PATH, minimum_bytes=SCRIPT_MODEL_MIN_BYTES, expected_sha256=SCRIPT_MODEL_SHA256)
     try:
         from llama_cpp import Llama
     except ImportError as error:
