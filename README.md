@@ -1,12 +1,12 @@
-# ShortsForge v0.7.0
+# ShortsForge v0.7.1
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.7.0
+## Included in v0.7.1
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
-- Built-in story templates for mystery, horror, friendship, and betrayal.
+- Built-in story templates for mystery, horror, friendship, and betrayal, with English and Turkish story text and matching browser voice-preview language.
 - 30, 45, and 60-second story setups with editable scene titles, narration, and captions.
 - Real-time WebGL 3D scenes powered by Three.js and two lightweight, rigged blocky GLB characters from the CC0 Free Low-Poly Characters pack. The models include idle, walk, run, jump, fall, wave, punch, death, cheer, and dance clips.
 - The two character models are downloaded once from public GitHub/CDN mirrors and cached by the browser; later scenes reuse the same assets instead of generating characters on every render.
@@ -39,7 +39,7 @@ For MP4 conversion, install FFmpeg and ensure `ffmpeg` is available on PATH befo
 
 ## Important limitations
 
-- Story generation uses included editable templates, not a hosted language model. The story text is English in this first version.
+- Story generation uses included editable English and Turkish templates, not a hosted language model. Turkish coverage applies to the bundled story templates; custom text remains exactly as entered.
 - The scene renderer uses original CC0 blocky game characters, not official Roblox avatars or Roblox Studio assets. Their proportions are stylized and toy-like, not exact Roblox R15 models. Blender exports now add custom clothing details, hair, character accessories, articulated limb pivots, themed sets, cinematic lighting and camera-shot variety.
 - Three.js is loaded from the pinned jsDelivr CDN URL. If that CDN is unreachable or WebGL is unavailable, the 3D preview cannot initialize.
 - Browser speech synthesis is a preview feature only. Browsers do not provide a reliable way to capture those voices into the canvas recording. To include narration, upload an audio file you have the right to use.
