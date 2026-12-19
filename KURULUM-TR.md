@@ -34,13 +34,13 @@ Bilgisayar gerekmez. Video üretimi GitHub'ın bulut runner'ında çalışır; A
 ### Ücretsiz kullanım sınırları
 
 - Workflow standart GitHub-hosted runner kullanır; GitHub public depolardaki standart runner kullanımını ücretsiz listeler. Yine de çalışma süresi, kuyruk, süre aşımı ve servis politikaları vardır; sınırsız 7/24 bilgisayar veya GPU değildir.
-- Qwen2.5-1.5B-Instruct Q4_K_M (yaklaşık 1,12 GB) özgün Türkçe/İngilizce senaryoyu runner CPU'sunda üretir. Piper, Türkçe/İngilizce sinir ağı tabanlı seslendirmeyi yapar. Blender/FFmpeg 3D sahneleri videoya dönüştürür. Model dosyaları çalışma sırasında indirilir ve Git deposuna eklenmez.
+- Qwen3-1.7B Q8_0 (yaklaşık 1,72 GB) özgün Türkçe/İngilizce senaryoyu runner CPU'sunda üretir. Piper, Türkçe/İngilizce sinir ağı tabanlı seslendirmeyi yapar. Blender/FFmpeg 3D sahneleri videoya dönüştürür. Model dosyaları çalışma sırasında indirilir ve Git deposuna eklenmez.
 - YouTube API erişimi Google kota, OAuth ve denetim koşullarına tabidir.
-- Bulut runner'ında Qwen yerel modeliyle özgün senaryo taslağı oluşturulur; JSON yapısı, sahne sayısı ve metin uzunlukları doğrulanır. Model çıktısı bozuksa üretim hata verir; teşhis için SHORTSFORGE_TEMPLATE_ONLY=true ile şablon modunu kullanabilirsin. Görseller diffusion resmi değil procedural Blender/Three.js 3D sahneleridir; anlatım Piper neural TTS sentetik sestir. Video açıklamasında sentetik ses ve üretim yöntemi belirtilir.
+- Bulut runner'ında Qwen3 yerel modeliyle özgün senaryo taslağı oluşturulur; JSON yapısı, sahne sayısı ve metin uzunlukları doğrulanır. Model çıktısı bozuksa üretim hata verir; teşhis için SHORTSFORGE_TEMPLATE_ONLY=true ile şablon modunu kullanabilirsin. Görseller diffusion resmi değil procedural Blender/Three.js 3D sahneleridir; anlatım Piper neural TTS sentetik sestir. Video açıklamasında sentetik ses ve üretim yöntemi belirtilir.
 
 ## Yerel bulut üretim hattını bilgisayarda denemek
 
-Linux bilgisayarda yerel dry-run için Node.js, Python, Blender, FFmpeg ve Piper gerekir. Qwen metin modeli ilk çalıştırmada yaklaşık 1,12 GB indirilir.
+Linux bilgisayarda yerel dry-run için Node.js, Python, Blender, FFmpeg ve Piper gerekir. Qwen3 metin modeli ilk çalıştırmada yaklaşık 1,12 GB indirilir.
 
 ~~~bash
 python -m pip install piper-tts
