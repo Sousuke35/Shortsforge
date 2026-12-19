@@ -42,6 +42,8 @@ def main():
         render_script.write_text(template.replace(marker, injected), encoding="utf-8")
         env = os.environ.copy()
         env["SHORTSFORGE_SMOKE_TEST"] = "1"
+        env["EGL_PLATFORM"] = "surfaceless"
+        env["LIBGL_ALWAYS_SOFTWARE"] = "1"
         run = subprocess.run(
             [blender, "-b", "--python", str(render_script)],
             cwd=work,
