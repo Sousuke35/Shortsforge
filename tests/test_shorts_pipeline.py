@@ -6,6 +6,8 @@ from tools.shorts_pipeline import (
     cadence_allows_publish,
     cadence_hours,
     choose_format,
+    parse_model_json,
+    apply_generated_story,
     merge_metrics,
     scheduled_publish_time,
     video_rate,
@@ -112,6 +114,55 @@ class AdaptivePublishingTests(unittest.TestCase):
 
     def test_video_rate_handles_missing_or_invalid_dates(self):
         self.assertEqual(video_rate({"publishedAt": "invalid", "views": 100}, self.now), 0.0)
+
+
+    def test_parses_json_wrapped_in_markdown_fence(self):
+        fence = chr(96) * 3
+        payload = parse_model_json(
+            fence + "json\n{\"title\":\"A new story\",\"scenes\":[]}\n" + fence
+        )
+        self.assertEqual(payload["title"], "A new story")
+
+    def test_applies_valid_generated_script_and_keeps_render_metadata(self):
+        project = {
+            "title": "Template title",
+            "genre": "horror",
+            "locale": "tr",
+            "scenes": [
+                {"duration": 9, "setting": "dark corridor", "mood": "horror"},
+                {"duration": 9, "setting": "neon city", "mood": "horror"},
+            ],
+        }
+        payload = {
+            "title": "Yeni bir hikâye",
+            "scenes": [
+                {"title": "Gizemli kapı", "narration": "Koridorun sonunda dün orada olmayan bir kapı belirdi.", "caption": "O KAPI DÜN YOKTU", "setting": "forest"},
+                {"title": "Son mesaj", "narration": "Kapının ardındaki ses onun kendi sesiyle yardım istedi.", "caption": "KİM KONUŞUYOR?", "setting": "invalid-place"},
+            ],
+        }
+        result = apply_generated_story(project, payload)
+        self.assertEqual(result["title"], "Yeni bir hikâye")
+        self.assertEqual(result["scriptEngine"], "Qwen2.5-1.5B-Instruct Q4_K_M")
+        self.assertEqual(result["scenes"][0]["setting"], "forest")
+        self.assertEqual(result["scenes"][1]["setting"], "neon city")
+        self.assertEqual(result["scenes"][0]["duration"], 9)
+        self.assertEqual(result["scenes"][0]["mood"], "horror")
+        self.assertEqual(result["scenes"][0]["lead"], result["scenes"][1]["lead"])
+        self.assertNotEqual(result["scenes"][0]["lead"], result["scenes"][0]["partner"])
+
+    def test_rejects_model_output_with_wrong_scene_count(self):
+        with self.assertRaises(ValueError):
+            apply_generated_story(
+                {"genre": "mystery", "scenes": [{"duration": 8}]},
+                {"title": "Incomplete", "scenes": []},
+            )
+
+    def test_rejects_model_output_with_missing_required_text(self):
+        with self.assertRaises(ValueError):
+            apply_generated_story(
+                {"genre": "mystery", "scenes": [{"duration": 8}]},
+                {"title": "Incomplete", "scenes": [{"title": "", "narration": "Text", "caption": "Caption"}]},
+            )
 
 
 if __name__ == "__main__":
