@@ -23,6 +23,8 @@ export function buildKaggleNotebook(project, blenderScript) {
       'print(f"Prepared {script_path}")'
     ] },
     { cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: [
+      'import os\n',
+      'os.environ.setdefault("EGL_PLATFORM", "surfaceless")\n',
       '# Render the ShortsForge story. This may take several minutes.\n',
       '!blender -b --python /kaggle/working/shortsforge_render.py'
     ] },
