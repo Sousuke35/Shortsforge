@@ -293,8 +293,9 @@ def animate_character(actor, start, end, action='idle', phase=0):
         animate_pivot(actor['arms'][1], start, end, wave)
         animate_pivot(actor['arms'][0], start, end, idle)
     elif action in ('celebrate', 'cheer', 'win', 'jump'):
-        for arm in actor['arms']:
-            animate_pivot(arm, start, end, cheer)
+        for index, arm in enumerate(actor['arms']):
+            mirrored = [(ratio, (rotation[0], -rotation[1] if index == 0 else rotation[1], rotation[2])) for ratio, rotation in cheer]
+            animate_pivot(arm, start, end, mirrored)
         for hip in actor['legs']:
             animate_pivot(hip, start, end, [(0, (0, 0, 0)), (0.5, (0, 0.22, 0)), (1, (0, 0, 0))])
     elif action in ('attack', 'fight', 'punch'):
@@ -557,10 +558,10 @@ def build():
         environment = build_environment(setting, mood, colors, index)
         caption_text = str(item.get('caption') or item.get('title') or 'A new story begins').upper()[:64]
         caption_width = max(3.0, min(8.0, len(caption_text) * 0.105))
-        caption_back = cube('caption backing ' + str(index + 1), (0, -5.85, 5.42), (caption_width, 0.16, 0.74), mat('caption shadow ' + str(index), (0.025, 0.035, 0.06), 0.45), 0.12)
-        caption = text_object(caption_text, (0, -5.96, 5.43), 0.34, mat('caption yellow ' + str(index), (1.0, 0.86, 0.20), 0.32), 'caption ' + str(index + 1))
+        caption_back = cube('caption backing ' + str(index + 1), (0, -5.85, 0.78), (caption_width, 0.16, 0.74), mat('caption shadow ' + str(index), (0.025, 0.035, 0.06), 0.45), 0.12)
+        caption = text_object(caption_text, (0, -5.96, 0.79), 0.34, mat('caption yellow ' + str(index), (1.0, 0.86, 0.20), 0.32), 'caption ' + str(index + 1))
         top_label = text_object('SHORTSFORGE  /  ' + str(item.get('title') or 'STORY').upper()[:26],
-                                (0, -5.78, 6.22), 0.16, mat('caption top ' + str(index), (0.86, 0.91, 1.0), 0.5), 'top label ' + str(index + 1))
+                                (0, -5.78, 4.10), 0.16, mat('caption top ' + str(index), (0.86, 0.91, 1.0), 0.5), 'top label ' + str(index + 1))
         active_objects = environment + [obj for actor in cast for obj in actor['parts']] + [actor['root'] for actor in cast] + [actor['head'] for actor in cast] + [pivot for actor in cast for pivot in actor['arms'] + actor['legs']] + [caption_back, caption, top_label]
         set_scene_visibility(active_objects, start, end)
 
