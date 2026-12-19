@@ -131,7 +131,9 @@ def set_scene_visibility(objects, start, end):
 
 def ease_action(obj):
     animation = obj.animation_data
-    if not animation or not animation.action:
+    if not animation or not animation.action or not hasattr(animation.action, 'fcurves'):
+        # Blender 5.x moved animation channels into layered actions. Keyframes
+        # already default to Bezier interpolation, so keep that native default.
         return
     for curve in animation.action.fcurves:
         for point in curve.keyframe_points:
