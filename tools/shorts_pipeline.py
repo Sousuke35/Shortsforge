@@ -36,18 +36,20 @@ MAX_WEEKLY_UPLOADS = 5
 YOUTUBE_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 SCRIPT_MODEL_PATH = ROOT / ".cache" / "llm" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
-SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf"
 SCRIPT_MODEL_MIN_BYTES = 800_000_000
 SCRIPT_MODEL_NAME = "Qwen2.5-1.5B-Instruct Q4_K_M"
 
 VOICE_MODELS = {
     "en": {
         "model": "en_US-lessac-medium.onnx",
+        "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
         "config": "en_US-lessac-medium.onnx.json",
         "base": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
     },
     "tr": {
         "model": "ilkiz.onnx",
+        "sha256": "c8dbe6ea87210f2a4132efd53aaf6d548f187c756ca656dd7a20e8b251dd14c7",
         "config": "ilkiz.onnx.json",
         "base": "https://huggingface.co/ilkeraktuna/piper-tts-tr-ilkiz-medium/resolve/main/"
     }
@@ -348,10 +350,25 @@ def scheduled_publish_time(now: datetime | None = None) -> datetime:
     return candidate.astimezone(timezone.utc)
 
 
-def download_file(url: str, destination: Path, minimum_bytes: int = 1_000) -> None:
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def download_file(
+    url: str,
+    destination: Path,
+    minimum_bytes: int = 1_000,
+    expected_sha256: str | None = None
+) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and destination.stat().st_size >= minimum_bytes:
-        return
+        if expected_sha256 is None or file_sha256(destination) == expected_sha256:
+            return
+        destination.unlink(missing_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "ShortsForge/0.8"})
     try:
@@ -359,6 +376,8 @@ def download_file(url: str, destination: Path, minimum_bytes: int = 1_000) -> No
             shutil.copyfileobj(response, handle)
         if temporary.stat().st_size < minimum_bytes:
             raise RuntimeError(f"Downloaded asset was unexpectedly small: {destination.name}")
+        if expected_sha256 and file_sha256(temporary) != expected_sha256:
+            raise RuntimeError(f"Checksum mismatch for downloaded model: {destination.name}")
         temporary.replace(destination)
     except Exception:
         temporary.unlink(missing_ok=True)
@@ -510,7 +529,7 @@ def generate_voice_audio(project: dict, work_dir: Path) -> Path:
     model_dir = ROOT / ".cache" / "piper"
     model_path = model_dir / voice["model"]
     config_path = model_dir / voice["config"]
-    download_file(voice["base"] + voice["model"], model_path)
+    download_file(voice["base"] + voice["model"], model_path, minimum_bytes=50_000_000, expected_sha256=voice["sha256"])
     download_file(voice["base"] + voice["config"], config_path)
     raw_dir = work_dir / "voice-raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
