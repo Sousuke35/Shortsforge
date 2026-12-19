@@ -35,6 +35,10 @@ ISTANBUL = ZoneInfo("Europe/Istanbul")
 MAX_WEEKLY_UPLOADS = 5
 YOUTUBE_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
+SCRIPT_MODEL_PATH = ROOT / ".cache" / "llm" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+SCRIPT_MODEL_MIN_BYTES = 800_000_000
+SCRIPT_MODEL_NAME = "Qwen2.5-1.5B-Instruct Q4_K_M"
 
 VOICE_MODELS = {
     "en": {
@@ -337,21 +341,158 @@ def scheduled_publish_time(now: datetime | None = None) -> datetime:
     return candidate.astimezone(timezone.utc)
 
 
-def download_file(url: str, destination: Path) -> None:
+def download_file(url: str, destination: Path, minimum_bytes: int = 1_000) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and destination.stat().st_size > 1_000_000:
+    if destination.exists() and destination.stat().st_size >= minimum_bytes:
         return
     temporary = destination.with_suffix(destination.suffix + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "ShortsForge/0.8"})
     try:
         with urllib.request.urlopen(request, timeout=120) as response, temporary.open("wb") as handle:
             shutil.copyfileobj(response, handle)
-        if temporary.stat().st_size < 1000:
-            raise RuntimeError(f"Voice model download was unexpectedly small: {destination.name}")
+        if temporary.stat().st_size < minimum_bytes:
+            raise RuntimeError(f"Downloaded asset was unexpectedly small: {destination.name}")
         temporary.replace(destination)
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def parse_model_json(raw_text: str) -> dict:
+    """Extract one JSON object from a model response, rejecting malformed output."""
+    text = str(raw_text or "").strip()
+    fence = chr(96) * 3
+    text = re.sub(r"^" + fence + r"(?:json)?\s*|\s*" + fence + r"$", "", text, flags=re.IGNORECASE)
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("The local story model did not return a JSON object.")
+    payload = json.loads(text[start:end + 1])
+    if not isinstance(payload, dict):
+        raise ValueError("The local story model returned an invalid JSON shape.")
+    return payload
+
+
+def apply_generated_story(project: dict, payload: dict) -> dict:
+    """Validate generated copy and retain safe render metadata from the template."""
+    expected_scenes = len(project.get("scenes", []))
+    scenes = payload.get("scenes")
+    if not isinstance(scenes, list) or len(scenes) != expected_scenes:
+        raise ValueError(f"The local story model must return exactly {expected_scenes} scenes.")
+    title = re.sub(r"\s+", " ", str(payload.get("title", "")).strip())
+    if not title:
+        raise ValueError("The generated story is missing a title.")
+
+    lead_names = (
+        "Alex", "Mia", "Noah", "Lily", "Ethan", "Jay", "Kai", "Zoe",
+        "Deniz", "Ece", "Mert", "Ada", "Can", "Elif", "Aras", "Duru"
+    )
+    lead = random.choice(lead_names)
+    partner = random.choice([name for name in lead_names if name != lead])
+    for index, generated in enumerate(scenes):
+        if not isinstance(generated, dict):
+            raise ValueError(f"Generated scene {index + 1} is not an object.")
+        base = project["scenes"][index]
+        scene_title = re.sub(r"\s+", " ", str(generated.get("title", "")).strip())
+        narration = re.sub(r"\s+", " ", str(generated.get("narration", "")).strip())
+        caption = re.sub(r"\s+", " ", str(generated.get("caption", "")).strip())
+        if not scene_title or not narration or not caption:
+            raise ValueError(f"Generated scene {index + 1} is missing required text.")
+        if len(scene_title) > 60 or len(narration) > 420 or len(caption) > 55:
+            raise ValueError(f"Generated scene {index + 1} exceeds a safe text length.")
+        setting = str(generated.get("setting") or base.get("setting") or "neon city").strip()
+        allowed_settings = {
+            "school hallway", "quiet street", "mysterious room", "neon city",
+            "dark corridor", "spawn plaza", "forest", "bedroom", "city", "space"
+        }
+        if setting not in allowed_settings:
+            setting = base.get("setting", "neon city")
+        base.update({
+            "title": scene_title,
+            "narration": narration,
+            "caption": caption,
+            "setting": setting,
+            "lead": lead,
+            "partner": partner,
+            "mood": project.get("genre", "mystery")
+        })
+    project["title"] = title[:72]
+    project["scriptEngine"] = SCRIPT_MODEL_NAME
+    return project
+
+
+def generate_ai_story(project: dict) -> dict:
+    """Generate an original bilingual short locally with a small open-weight model."""
+    if os.environ.get("SHORTSFORGE_TEMPLATE_ONLY", "false").lower() == "true":
+        project["scriptEngine"] = "Built-in story template"
+        return project
+
+    download_file(SCRIPT_MODEL_URL, SCRIPT_MODEL_PATH, minimum_bytes=SCRIPT_MODEL_MIN_BYTES)
+    try:
+        from llama_cpp import Llama
+    except ImportError as error:
+        raise RuntimeError(
+            "The local story model runtime is missing. Install llama-cpp-python with its CPU wheel."
+        ) from error
+
+    locale = project.get("locale", "en")
+    language = "Turkish" if locale == "tr" else "English"
+    genre = project.get("genre", "mystery")
+    duration = int(sum(float(scene.get("duration", 5)) for scene in project.get("scenes", [])))
+    scene_count = len(project.get("scenes", []))
+    seed_cast = ", ".join({
+        str(scene.get("lead", "Alex")) for scene in project.get("scenes", [])
+    })
+    system = (
+        "You are a short-form animation writer. Write an original, coherent fictional story. "
+        "Do not use existing copyrighted characters, brands, franchise settings, real people, "
+        "or real-world accusations. Keep it suitable for a general audience. Return only valid JSON."
+    )
+    user = (
+        f"Create a fresh {genre} story for a vertical animated YouTube Short. "
+        f"Write all story text in {language}. Total target runtime is {duration} seconds. "
+        f"Return exactly {scene_count} scenes. Start with a strong visual hook, escalate clearly, "
+        "and end with a satisfying twist, reveal, or emotional payoff. Use one consistent lead "
+        "character and optionally one supporting character. Keep each narration natural to speak "
+        "in about 6 to 10 seconds, usually 12 to 20 words. Captions should be short, readable "
+        "screen text of 2 to 6 words. Avoid filler, repeated phrases, fake facts, calls to spam, "
+        "and engagement bait. Use simple settings from: school hallway, quiet street, mysterious "
+        "room, neon city, dark corridor, spawn plaza, forest, bedroom, city, space. "
+        f"The starter cast was {seed_cast}; you may invent new original names. "
+        "Return this JSON shape only: "
+        '{"title":"short video title","scenes":[{"title":"scene title","narration":"spoken narration","caption":"short on-screen caption","setting":"one allowed setting"}]}'
+    )
+    model = Llama(
+        model_path=str(SCRIPT_MODEL_PATH),
+        n_ctx=4096,
+        n_threads=max(2, min(4, os.cpu_count() or 2)),
+        n_batch=128,
+        verbose=False
+    )
+    last_error = None
+    for attempt in range(2):
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user if attempt == 0 else (
+                user + " Your previous output was invalid. Return exactly the required JSON object, "
+                "with every scene field filled and no text outside JSON."
+            )}
+        ]
+        response = model.create_chat_completion(
+            messages=messages,
+            temperature=0.82 if attempt == 0 else 0.55,
+            top_p=0.9,
+            repeat_penalty=1.12,
+            max_tokens=1500,
+            response_format={"type": "json_object"}
+        )
+        raw = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+        try:
+            generated = parse_model_json(raw)
+            return apply_generated_story(project, generated)
+        except (ValueError, json.JSONDecodeError) as error:
+            last_error = error
+    raise RuntimeError(f"The local story model failed validation after two attempts: {last_error}")
 
 
 def generate_voice_audio(project: dict, work_dir: Path) -> Path:
@@ -376,7 +517,7 @@ def generate_voice_audio(project: dict, work_dir: Path) -> Path:
         "--input-file", str(text_file), "--output-dir", str(raw_dir)
     ]
     subprocess.run(command, check=True, cwd=work_dir, timeout=900)
-    raw_files = sorted(raw_dir.glob("*.wav"), key=lambda path: int(path.stem) if path.stem.isdigit() else path.stem)
+    raw_files = sorted(raw_dir.glob("*.wav"), key=lambda path: (0, int(path.stem)) if path.stem.isdigit() else (1, path.stem))
     if len(raw_files) != len(project["scenes"]):
         raise RuntimeError(f"Piper returned {len(raw_files)} voice clips for {len(project['scenes'])} scenes.")
     ffmpeg = shutil.which("ffmpeg")
@@ -423,6 +564,7 @@ def generate_and_render(genre: str, locale: str, length: int) -> tuple[Path, dic
         "--length", str(length), "--output", str(project_json)
     ], check=True, cwd=ROOT, timeout=60)
     project = json.loads(project_json.read_text(encoding="utf-8"))
+    project = generate_ai_story(project)
     template = BLENDER_TEMPLATE.read_text(encoding="utf-8")
     placeholder = "PROJECT_DATA = None  # PROJECT_DATA_PLACEHOLDER"
     if placeholder not in template:
