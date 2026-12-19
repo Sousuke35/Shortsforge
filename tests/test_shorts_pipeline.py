@@ -142,7 +142,7 @@ class AdaptivePublishingTests(unittest.TestCase):
         }
         result = apply_generated_story(project, payload)
         self.assertEqual(result["title"], "Yeni bir hikâye")
-        self.assertEqual(result["scriptEngine"], "Qwen2.5-1.5B-Instruct Q4_K_M")
+        self.assertEqual(result["scriptEngine"], "Qwen3-1.7B Q8_0")
         self.assertEqual(result["scenes"][0]["setting"], "forest")
         self.assertEqual(result["scenes"][1]["setting"], "neon city")
         self.assertEqual(result["scenes"][0]["duration"], 9)
