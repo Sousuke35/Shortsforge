@@ -51,6 +51,13 @@ test('Blender render template includes safe project-data injection point', async
   assert.match(template, /image_settings\.file_format = 'PNG'/);
   assert.match(template, /'-c:v', 'libx264'/);
   assert.match(template, /shortsforge-render\.mp4/);
+  assert.match(template, /def build_environment\(/);
+  assert.match(template, /def animate_character\(/);
+  assert.match(template, /wizard hat/);
+  assert.match(template, /robot antenna/);
+  assert.match(template, /caption backing/);
+  assert.match(template, /camera\.keyframe_insert\(data_path='rotation_euler'/);
+  assert.match(template, /eevee\.taa_render_samples = 64/);
 });
 
 test('Kaggle notebook packages the story script and a manual free-session workflow', async () => {
