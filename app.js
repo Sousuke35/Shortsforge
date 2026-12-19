@@ -509,6 +509,8 @@ $('#clear-history').addEventListener('click', async () => {
 $('#video-title').addEventListener('change', () => { if (state.story) state.story.title = $('#video-title').value; persistDraft(); });
 $('#voice-select').addEventListener('change', () => { state.voice = $('#voice-select').value; });
 $('#story-language').addEventListener('change', () => {
+  if (state.story && $('#video-title').value.trim() === state.story.title) $('#video-title').value = '';
+  state.story = null;
   state.locale = $('#story-language').value;
   updateLanguageLabel();
   populateVoices();
