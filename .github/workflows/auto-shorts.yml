@@ -55,15 +55,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install free rendering and voice tools
+      - name: Cache local AI models
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/llm
+            .cache/piper
+          key: shortsforge-ai-models-v1
+
+      - name: Install free rendering and AI tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y blender ffmpeg
           python -m pip install --upgrade pip
           python -m pip install piper-tts
+          python -m pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
           blender --version | head -n 2
           ffmpeg -version | head -n 1
           python -m piper_tts --help >/dev/null
+          python -c "from llama_cpp import Llama; print('Local Qwen runtime ready')"
 
       - name: Download the video you approved
         if: github.event_name == 'workflow_dispatch' && inputs.approval_run_id != ''
