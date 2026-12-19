@@ -32,7 +32,7 @@ As of 2 November 2026, YouTube reversed the older rule that restricted uploads f
 
 ## Cost and operating limits
 
-- The cloud workflow is designed around public-repository GitHub Actions standard runners, which GitHub currently lists as free. It still has runner timeouts, queue delays, and service policies; it is not unlimited 24/7 compute. The Qwen3 Q8_0 model adds about 1.72 GB to the initial download and runs on CPU; model caching reduces repeated downloads.
+- The cloud workflow is designed around public-repository GitHub Actions standard runners, which GitHub currently lists as free. It still has runner timeouts, queue delays, and service policies; it is not unlimited 24/7 compute. The Qwen3 Q8_0 model adds about 1.83 GB and its SHA-256 is checked after download to the initial download and runs on CPU; model caching reduces repeated downloads.
 - Qwen3-1.7B is an Apache-2.0 open-weight language model. Piper, Blender, FFmpeg, and llama.cpp runtime are open-source tools. The Qwen and voice model files are downloaded into the temporary runner cache and are not committed to this repository.
 - YouTube API access is subject to Google's quota, OAuth consent, account and current policy requirements. No paid AI API is called.
 - Story scripts are drafted by a small local Qwen model on the temporary runner, with structural validation and a built-in template bypass for troubleshooting. Piper supplies neural synthetic narration. The visuals are procedural Three.js/Blender 3D scenes rather than diffusion-generated images; this version does not call a hosted AI API. Small local models can still make weak or inaccurate creative choices, so review the first outputs.
