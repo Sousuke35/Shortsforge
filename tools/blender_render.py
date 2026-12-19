@@ -184,7 +184,8 @@ def build():
     for index, item in enumerate(scenes):
         duration = max(1.0, float(item.get('duration', 5)))
         start = cursor
-        end = cursor + max(24, int(duration * fps)) - 1
+        frame_count = max(1, int(duration * fps)) if smoke_test else max(24, int(duration * fps))
+        end = cursor + frame_count - 1
         colors = palette.get(item.get('mood', 'mystery'), palette['mystery'])
         lead = character(str(item.get('lead') or 'Hero'), -1.0, colors[0], (0.12, 0.07, 0.05), (0.72, 0.48, 0.32), colors[1])
         partner = character(str(item.get('partner') or 'Friend'), 1.0, colors[1], (0.10, 0.08, 0.16), (0.88, 0.67, 0.49), colors[0])
