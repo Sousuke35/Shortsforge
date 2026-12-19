@@ -61,7 +61,7 @@ jobs:
           path: |
             .cache/llm
             .cache/piper
-          key: shortsforge-ai-models-v1
+          key: shortsforge-ai-models-v2
 
       - name: Install free rendering and AI tools
         run: |
