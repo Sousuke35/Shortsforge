@@ -452,57 +452,26 @@ def generate_and_render(genre: str, locale: str, length: int) -> tuple[Path, dic
     return DIST_DIR / "shortsforge-short.mp4", project
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate, narrate, render, and optionally schedule a ShortsForge Short.")
-    parser.add_argument("--dry-run", action="store_true", help="Render a preview without connecting to YouTube.")
-    parser.add_argument("--review-only", action="store_true", help="Render an approval-ready video but do not upload it.")
-    parser.add_argument("--force", action="store_true", help="Ignore the adaptive interval; the weekly safety cap still applies.")
-    parser.add_argument("--genre", choices=GENRES, help="Optional format override for a manual run.")
-    parser.add_argument("--locale", choices=LOCALES, help="Optional language override for a manual run.")
-    args = parser.parse_args()
+def connect_youtube_and_refresh(state: dict, force: bool = False) -> YouTubeClient | None:
+    client_id = os.environ.get("YOUTUBE_CLIENT_ID", "")
+    client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET", "")
+    refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "")
+    if not all((client_id, client_secret, refresh_token)):
+        print("YouTube secrets are not configured; no upload will be attempted.", file=sys.stderr)
+        return None
+    client = YouTubeClient(client_id, client_secret, refresh_token)
+    latest = client.recent_shortsforge_videos()
+    state["recentVideos"] = merge_metrics(state.get("recentVideos", []), latest)
+    allowed, message = cadence_allows_publish(state, force=force)
+    print(message)
+    return client if allowed else None
 
-    state = load_state()
-    client = None
-    dry_run = args.dry_run
-    review_only = args.review_only or os.environ.get("SHORTSFORGE_REVIEW_REQUIRED", "false").lower() == "true"
 
-    if not dry_run and not review_only:
-        client_id = os.environ.get("YOUTUBE_CLIENT_ID", "")
-        client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET", "")
-        refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "")
-        if not all((client_id, client_secret, refresh_token)):
-            print("YouTube secrets are not configured; no video was generated or uploaded. See KURULUM-TR.md.", file=sys.stderr)
-            return 0
-        client = YouTubeClient(client_id, client_secret, refresh_token)
-        latest = client.recent_shortsforge_videos()
-        state["recentVideos"] = merge_metrics(state.get("recentVideos", []), latest)
-        force = args.force or os.environ.get("SHORTSFORGE_FORCE", "false").lower() == "true"
-        allowed, message = cadence_allows_publish(state, force=force)
-        if not allowed:
-            print(message)
-            state["lastRunAt"] = utc_now().isoformat()
-            save_state(state)
-            return 0
-        print(message)
-
-    chosen_genre, chosen_locale = choose_format(state)
-    genre = args.genre or chosen_genre
-    locale = args.locale or chosen_locale
-    length = 45
-    if not args.dry_run and client is not None:
-        recent_rates = [video_rate(item) for item in state.get("recentVideos", [])[:5]]
-        if len(recent_rates) >= 3 and statistics.median(recent_rates) > 250:
-            length = 60
-
-    print(f"Preparing {locale.upper()} {genre} Short ({length}s).")
-    video_path, project = generate_and_render(genre, locale, length)
-    print(f"Rendered video: {video_path}")
-    if dry_run or review_only or client is None:
-        print("Preview ready. No YouTube upload was attempted.")
-        state["lastRunAt"] = utc_now().isoformat()
-        save_state(state)
-        return 0
-
+def record_scheduled_upload(client: YouTubeClient, video_path: Path, project: dict, state: dict) -> None:
+    genre = project.get("genre")
+    locale = project.get("locale")
+    if genre not in GENRES or locale not in LOCALES:
+        raise RuntimeError("The approved project has an unsupported genre or language.")
     publish_at = scheduled_publish_time()
     uploaded = client.upload(video_path, project, publish_at)
     video_id = uploaded.get("id")
@@ -523,6 +492,74 @@ def main() -> int:
     state["lastRunAt"] = utc_now().isoformat()
     save_state(state)
     print(f"Short scheduled for {publish_at.astimezone(ISTANBUL).isoformat()}.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate, narrate, render, review, and schedule a ShortsForge Short.")
+    parser.add_argument("--dry-run", action="store_true", help="Render a preview without connecting to YouTube.")
+    parser.add_argument("--review-only", action="store_true", help="Render an approval-ready video but do not upload it.")
+    parser.add_argument("--force", action="store_true", help="Ignore the adaptive interval; the weekly safety cap still applies.")
+    parser.add_argument("--genre", choices=GENRES, help="Optional format override for a manual run.")
+    parser.add_argument("--locale", choices=LOCALES, help="Optional language override for a manual run.")
+    parser.add_argument(
+        "--publish-existing", nargs=2, metavar=("VIDEO_MP4", "PROJECT_JSON"),
+        help="Upload an already-reviewed MP4 and its matching project JSON without re-rendering."
+    )
+    args = parser.parse_args()
+
+    state = load_state()
+    force = args.force or os.environ.get("SHORTSFORGE_FORCE", "false").lower() == "true"
+    review_required = os.environ.get("SHORTSFORGE_REVIEW_REQUIRED", "false").lower() == "true"
+    review_only = args.review_only or review_required
+
+    if args.publish_existing:
+        if args.dry_run or review_only:
+            raise RuntimeError("--publish-existing cannot be combined with dry-run or review-only.")
+        video_path, project_path = (Path(value).resolve() for value in args.publish_existing)
+        if not video_path.is_file() or video_path.suffix.lower() != ".mp4":
+            raise RuntimeError("The reviewed MP4 artifact is missing or invalid.")
+        if not project_path.is_file():
+            raise RuntimeError("The matching project JSON artifact is missing.")
+        project = json.loads(project_path.read_text(encoding="utf-8"))
+        if project.get("format") != "shortsforge-blender-project" or not project.get("scenes"):
+            raise RuntimeError("The reviewed project JSON is invalid.")
+        allowed_client = connect_youtube_and_refresh(state, force=force)
+        if allowed_client is None:
+            state["lastRunAt"] = utc_now().isoformat()
+            save_state(state)
+            print("Approved video was not uploaded because YouTube is not connected or the adaptive schedule is closed.")
+            return 0
+        record_scheduled_upload(allowed_client, video_path, project, state)
+        return 0
+
+    if not args.dry_run and not review_only:
+        client = connect_youtube_and_refresh(state, force=force)
+        if client is None:
+            state["lastRunAt"] = utc_now().isoformat()
+            save_state(state)
+            return 0
+    else:
+        client = None
+
+    chosen_genre, chosen_locale = choose_format(state)
+    genre = args.genre or chosen_genre
+    locale = args.locale or chosen_locale
+    length = 45
+    if not args.dry_run and client is not None:
+        recent_rates = [video_rate(item) for item in state.get("recentVideos", [])[:5]]
+        if len(recent_rates) >= 3 and statistics.median(recent_rates) > 250:
+            length = 60
+
+    print(f"Preparing {locale.upper()} {genre} Short ({length}s).")
+    video_path, project = generate_and_render(genre, locale, length)
+    print(f"Rendered video: {video_path}")
+    if args.dry_run or review_only or client is None:
+        print("Preview ready. No YouTube upload was attempted.")
+        state["lastRunAt"] = utc_now().isoformat()
+        save_state(state)
+        return 0
+
+    record_scheduled_upload(client, video_path, project, state)
     return 0
 
 
