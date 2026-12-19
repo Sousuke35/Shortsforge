@@ -263,12 +263,12 @@ class YouTubeClient:
             })
         return result
 
-    def sanitize_youtube_title(value: str) -> str:
+def sanitize_youtube_title(value: str) -> str:
     title = re.sub(r"[<>\r\n]", "", str(value or "")).strip()[:95]
     return title or "ShortsForge story"
 
 
-def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
+    def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
         title = sanitize_youtube_title(project.get("title", ""))
         genre = project.get("genre", "mystery")
         locale = project.get("locale", "en")
