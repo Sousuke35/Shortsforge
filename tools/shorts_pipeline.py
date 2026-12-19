@@ -35,10 +35,10 @@ ISTANBUL = ZoneInfo("Europe/Istanbul")
 MAX_WEEKLY_UPLOADS = 5
 YOUTUBE_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
-SCRIPT_MODEL_PATH = ROOT / ".cache" / "llm" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
-SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf"
-SCRIPT_MODEL_MIN_BYTES = 800_000_000
-SCRIPT_MODEL_NAME = "Qwen2.5-1.5B-Instruct Q4_K_M"
+SCRIPT_MODEL_PATH = ROOT / ".cache" / "llm" / "qwen3-1.7b-q8_0.gguf"
+SCRIPT_MODEL_URL = "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf"
+SCRIPT_MODEL_MIN_BYTES = 1_500_000_000
+SCRIPT_MODEL_NAME = "Qwen3-1.7B Q8_0"
 
 VOICE_MODELS = {
     "en": {
@@ -501,7 +501,7 @@ def generate_ai_story(project: dict) -> dict:
             {"role": "system", "content": system},
             {"role": "user", "content": user if attempt == 0 else (
                 user + " Your previous output was invalid. Return exactly the required JSON object, "
-                "with every scene field filled and no text outside JSON."
+                "with every scene field filled and no text outside JSON. /no_think"
             )}
         ]
         response = model.create_chat_completion(
