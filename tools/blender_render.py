@@ -6,7 +6,8 @@ import bpy
 import json
 import math
 import os
-from mathutils import Vector
+import shutil
+import subprocess
 
 PROJECT_DATA = None  # PROJECT_DATA_PLACEHOLDER
 
@@ -127,10 +128,20 @@ def build():
     scene.render.fps = fps
     scene.frame_start = 1
     scene.frame_end = max(24, int(total_seconds * fps))
-    scene.render.image_settings.file_format = 'FFMPEG'
-    scene.render.ffmpeg.format = 'MPEG4'
-    scene.render.ffmpeg.codec = 'H264'
-    scene.render.filepath = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shortsforge-render.mp4')
+    output_dir = os.path.dirname(os.path.abspath(__file__))
+    frame_dir = os.path.join(output_dir, 'shortsforge-frames')
+    os.makedirs(frame_dir, exist_ok=True)
+    for name in os.listdir(frame_dir):
+        frame_path = os.path.join(frame_dir, name)
+        if os.path.isfile(frame_path):
+            os.remove(frame_path)
+    output_path = os.path.join(output_dir, 'shortsforge-render.mp4')
+    if os.path.exists(output_path):
+        os.remove(output_path)
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGB'
+    scene.render.image_settings.color_depth = '8'
+    scene.render.filepath = os.path.join(frame_dir, 'shortsforge-frame-')
     scene.world.color = (0.035, 0.045, 0.075)
     # Materials and a reusable studio set.
     floor_m = mat('stage floor', (0.12, 0.16, 0.23))
@@ -197,13 +208,25 @@ def build():
         cursor = end + 1
     scene.frame_end = cursor - 1
     scene.frame_set(1)
-    scene.render.image_settings.color_mode = 'RGB'
     scene.view_settings.view_transform = 'AgX'
     scene.render.film_transparent = False
     scene.render.use_file_extension = True
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shortsforge-project.blend'))
     bpy.ops.render.render(animation=True)
-    print('ShortsForge render complete:', scene.render.filepath)
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        raise RuntimeError('FFmpeg was not found. Install FFmpeg and make sure the ffmpeg command is on PATH.')
+    frame_pattern = os.path.join(frame_dir, 'shortsforge-frame-%04d.png')
+    subprocess.run([
+        ffmpeg, '-hide_banner', '-loglevel', 'error', '-y',
+        '-framerate', str(fps), '-start_number', '1', '-i', frame_pattern,
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output_path
+    ], check=True)
+    if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
+        raise RuntimeError('FFmpeg finished without producing an MP4 file.')
+    shutil.rmtree(frame_dir, ignore_errors=True)
+    print('ShortsForge render complete:', output_path)
 
 if __name__ == '__main__':
     build()
