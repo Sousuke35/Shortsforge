@@ -111,7 +111,16 @@ def build():
     fps = 12 if smoke_test else 24
     total_seconds = sum(max(1, float(s.get('duration', 5))) for s in scenes)
     scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_EEVEE_NEXT' if bpy.app.version >= (4, 2, 0) else 'BLENDER_EEVEE'
+    available_engines = {
+        item.identifier
+        for item in scene.render.bl_rna.properties['engine'].enum_items
+    }
+    if 'BLENDER_EEVEE_NEXT' in available_engines:
+        scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    elif 'BLENDER_EEVEE' in available_engines:
+        scene.render.engine = 'BLENDER_EEVEE'
+    else:
+        scene.render.engine = 'BLENDER_WORKBENCH'
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 25 if smoke_test else 100
