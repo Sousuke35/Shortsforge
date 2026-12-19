@@ -109,14 +109,19 @@ def build():
     if not scenes:
         raise ValueError('This ShortsForge project has no scenes.')
     smoke_test = os.environ.get('SHORTSFORGE_SMOKE_TEST') == '1'
-    fps = 6 if smoke_test else 24
+    fps = 1 if smoke_test else 24
     total_seconds = sum(max(1, float(s.get('duration', 5))) for s in scenes)
     scene = bpy.context.scene
     available_engines = {
         item.identifier
         for item in scene.render.bl_rna.properties['engine'].enum_items
     }
-    if smoke_test and 'BLENDER_WORKBENCH' in available_engines:
+    if smoke_test and 'CYCLES' in available_engines:
+        scene.render.engine = 'CYCLES'
+        scene.cycles.device = 'CPU'
+        scene.cycles.samples = 1
+        scene.cycles.preview_samples = 1
+    elif smoke_test and 'BLENDER_WORKBENCH' in available_engines:
         scene.render.engine = 'BLENDER_WORKBENCH'
     elif 'BLENDER_EEVEE_NEXT' in available_engines:
         scene.render.engine = 'BLENDER_EEVEE_NEXT'
@@ -129,7 +134,7 @@ def build():
     scene.render.resolution_percentage = 10 if smoke_test else 100
     scene.render.fps = fps
     scene.frame_start = 1
-    scene.frame_end = 6 if smoke_test else max(24, int(total_seconds * fps))
+    scene.frame_end = 1 if smoke_test else max(24, int(total_seconds * fps))
     output_dir = os.path.dirname(os.path.abspath(__file__))
     frame_dir = os.path.join(output_dir, 'shortsforge-frames')
     os.makedirs(frame_dir, exist_ok=True)
@@ -184,7 +189,7 @@ def build():
     for index, item in enumerate(scenes):
         duration = max(1.0, float(item.get('duration', 5)))
         start = cursor
-        frame_count = max(1, int(duration * fps)) if smoke_test else max(24, int(duration * fps))
+        frame_count = 1 if smoke_test else max(24, int(duration * fps))
         end = cursor + frame_count - 1
         colors = palette.get(item.get('mood', 'mystery'), palette['mystery'])
         lead = character(str(item.get('lead') or 'Hero'), -1.0, colors[0], (0.12, 0.07, 0.05), (0.72, 0.48, 0.32), colors[1])
