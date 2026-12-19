@@ -1,4 +1,4 @@
-# ShortsForge v0.7.0 — Kurulum ve kullanım
+# ShortsForge v0.7.1 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -6,7 +6,7 @@
 2. Python 3 yüklü olduğundan emin ol.
 3. Klasör içinde terminal aç ve `python3 server.py` komutunu çalıştır. Windows'ta `python server.py` de kullanılabilir.
 4. Tarayıcıda `http://localhost:8000` adresini aç.
-5. Hikâye türü ve süreyi seç. `Generate story` ile sahneleri oluştur. Review first modunda metinleri düzenle; Auto modunda hikâye oluşturulunca video render işlemi otomatik başlar.
+5. Hikâye türü, süre ve hikâye dilini (English / Türkçe) seç. `Generate story` ile sahneleri oluştur. Türkçe seçildiğinde yerleşik hikâye şablonları Türkçeye çevrilir ve ses önizlemesi Türkçe sesleri tercih eder. Review first modunda metinleri düzenle; Auto modunda hikâye oluşturulunca video render işlemi otomatik başlar.
 6. Önizlemeyi oynat, gerekirse sahne ekle/sil ve `Generate video` ile videoyu dışa aktar.
 
 ## Ücretsiz Blender dışa aktarımı
