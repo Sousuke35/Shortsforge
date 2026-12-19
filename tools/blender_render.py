@@ -109,14 +109,16 @@ def build():
     if not scenes:
         raise ValueError('This ShortsForge project has no scenes.')
     smoke_test = os.environ.get('SHORTSFORGE_SMOKE_TEST') == '1'
-    fps = 12 if smoke_test else 24
+    fps = 6 if smoke_test else 24
     total_seconds = sum(max(1, float(s.get('duration', 5))) for s in scenes)
     scene = bpy.context.scene
     available_engines = {
         item.identifier
         for item in scene.render.bl_rna.properties['engine'].enum_items
     }
-    if 'BLENDER_EEVEE_NEXT' in available_engines:
+    if smoke_test and 'BLENDER_WORKBENCH' in available_engines:
+        scene.render.engine = 'BLENDER_WORKBENCH'
+    elif 'BLENDER_EEVEE_NEXT' in available_engines:
         scene.render.engine = 'BLENDER_EEVEE_NEXT'
     elif 'BLENDER_EEVEE' in available_engines:
         scene.render.engine = 'BLENDER_EEVEE'
@@ -124,10 +126,10 @@ def build():
         scene.render.engine = 'BLENDER_WORKBENCH'
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
-    scene.render.resolution_percentage = 25 if smoke_test else 100
+    scene.render.resolution_percentage = 10 if smoke_test else 100
     scene.render.fps = fps
     scene.frame_start = 1
-    scene.frame_end = max(24, int(total_seconds * fps))
+    scene.frame_end = 6 if smoke_test else max(24, int(total_seconds * fps))
     output_dir = os.path.dirname(os.path.abspath(__file__))
     frame_dir = os.path.join(output_dir, 'shortsforge-frames')
     os.makedirs(frame_dir, exist_ok=True)
