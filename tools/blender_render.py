@@ -139,6 +139,10 @@ def ease_action(obj):
 
 
 def animate_pivot(obj, start, end, values):
+    if end <= start:
+        obj.rotation_euler = values[0][1]
+        obj.keyframe_insert(data_path='rotation_euler', frame=start)
+        return
     span = max(0, end - start)
     for ratio, rotation in values:
         frame = start + round(span * ratio)
@@ -253,6 +257,13 @@ def character(name, x, outfit, hair, skin, accent, mood='mystery', archetype='he
         part('helmet brow', (0, -0.41, 3.20), (0.80, 0.08, 0.16), accent_m, 0.025, head_pivot)
         part('helmet plume', (0, 0.02, 3.58), (0.20, 0.22, 0.55), outfit_m, 0.08, head_pivot)
         part('chest crest', (0, -0.32, 1.96), (0.22, 0.035, 0.25), accent_m, 0.025)
+    elif archetype == 'princess':
+        part('princess crown band', (0, -0.40, 3.39), (0.72, 0.07, 0.11), accent_m, 0.025, head_pivot)
+        for side in (-1, 0, 1):
+            jewel = sphere(name + ' crown jewel', (x + side * 0.22, -0.44, 3.47 + (1 - abs(side)) * 0.06), (0.08, 0.06, 0.12), accent_m, 10, 8)
+            parent_keep_world(jewel, head_pivot)
+            parts.append(jewel)
+        part('princess skirt', (0, 0.02, 1.36), (1.12, 0.66, 0.42), accent_m, 0.08)
     elif archetype == 'zombie':
         part('torn shirt patch', (0.23, -0.31, 1.64), (0.24, 0.04, 0.29), belt_m, 0.02)
         part('zombie brow', (0, -0.415, 3.14), (0.48, 0.04, 0.08), hair_m, 0.02, head_pivot)
@@ -318,7 +329,7 @@ def build_environment(setting, mood, colors, index):
     window = mat('environment ' + str(index) + ' windows', (0.25, 0.58, 0.78), 0.24, 0.18)
     objects.append(cube('environment floor', (0, 1, -0.20), (24, 24, 0.35), floor, 0.12))
 
-    if any(word in setting for word in ('forest', 'woods', 'park', 'spawn')):
+    if any(word in setting for word in ('forest', 'woods', 'park')):
         path_m = mat('environment path', (0.30, 0.27, 0.18))
         objects.append(cube('forest path', (0, -0.1, -0.015), (2.2, 16, 0.08), path_m, 0.035))
         for side in (-1, 1):
@@ -448,8 +459,10 @@ def build():
     scene.render.use_file_extension = True
     scene.render.film_transparent = False
     scene.render.use_motion_blur = False
-    scene.view_settings.view_transform = 'AgX'
-    scene.view_settings.look = 'AgX - Medium High Contrast'
+    view_transforms = {item.identifier for item in scene.view_settings.bl_rna.properties['view_transform'].enum_items}
+    scene.view_settings.view_transform = 'AgX' if 'AgX' in view_transforms else ('Filmic' if 'Filmic' in view_transforms else 'Standard')
+    looks = {item.identifier for item in scene.view_settings.bl_rna.properties['look'].enum_items}
+    scene.view_settings.look = 'AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in looks else ('Medium High Contrast' if 'Medium High Contrast' in looks else 'None')
     scene.view_settings.exposure = 0.2
     scene.view_settings.gamma = 1.0
     if hasattr(scene, 'eevee') and hasattr(scene.eevee, 'taa_render_samples') and not smoke_test:
@@ -515,7 +528,7 @@ def build():
         colors = palette.get(mood, palette['mystery'])
         setting = str(item.get('setting') or 'spawn plaza').lower()
         context = (setting + ' ' + str(item.get('title', '')) + ' ' + str(item.get('narration', ''))).lower()
-        archetype_pair = next((pair for keyword, pair in archetypes.items() if keyword in context), ('hero', 'hero'))
+        archetype_pair = next((pair for keyword, pair in archetypes.items() if keyword in context), ('hero', 'princess'))
         outfits = [colors[0], colors[1]]
         hair_colors = [(0.10, 0.055, 0.035), (0.07, 0.075, 0.13)]
         skin_colors = [(0.72, 0.48, 0.32), (0.88, 0.67, 0.49)]
