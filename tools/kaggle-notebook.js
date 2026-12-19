@@ -11,7 +11,7 @@ export function buildKaggleNotebook(project, blenderScript) {
     ] },
     { cell_type: 'code', execution_count: null, metadata: {}, outputs: [], source: [
       '# Install Blender and FFmpeg in this temporary Kaggle session.\n',
-      '!apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg\n',
+      '!apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri\n',
       '!blender --version | head -n 2\n',
       '!ffmpeg -version | head -n 1'
     ] },
