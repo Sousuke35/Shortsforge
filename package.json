@@ -1,9 +1,9 @@
 {
   "name": "shortsforge",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
-  "description": "A browser-based 3D block-story Shorts studio.",
+  "description": "A bilingual browser studio with optional cloud Shorts production and YouTube scheduling.",
   "scripts": {
     "start": "python3 server.py",
     "test": "node --test && python3 -m unittest discover -s tests -p 'test_*.py'"
