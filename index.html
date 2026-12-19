@@ -28,7 +28,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="local-card"><span class="local-dot"></span><div><b>Local-first studio</b><small>No paid API connected</small></div></div>
-        <div class="sidebar-version">SHORTSFORGE <span>v0.4.3</span></div>
+        <div class="sidebar-version">SHORTSFORGE <span>v0.6.0</span></div>
       </div>
     </aside>
 
@@ -91,6 +91,9 @@
               <div class="audio-file-name" id="audio-file-name">No narration file selected</div>
               <div class="render-progress" id="render-progress-wrap" hidden><div class="render-progress-meta"><span id="render-status">Preparing render…</span><b id="render-percent">0%</b></div><div class="render-bar"><span id="render-bar-fill"></span></div></div>
               <button class="render-button" id="render-video" disabled><span>⬇</span> Generate video <b>↗</b></button>
+              <button class="secondary-button" id="export-blender" type="button">Export Blender project</button>
+              <button class="secondary-button" id="export-kaggle" type="button">Export Kaggle notebook</button>
+              <div class="export-note">Free render handoff: export a Kaggle notebook with your edited story and Blender scene builder. Kaggle sessions, GPU availability, and usage quotas apply; upload and run are manual.</div>
               <div class="export-note" id="export-note">Export is created on this device. MP4 conversion is available when the local FFmpeg helper is running; otherwise the browser exports WebM.</div>
               <a class="download-link" id="download-video" hidden download>Download rendered video ↗</a>
             </div>
@@ -110,7 +113,7 @@
           <div class="settings-row"><div><b>Render quality</b><p>720 × 1280 at 30 FPS on larger screens; 540 × 960 at 24 FPS on compact screens. MP4 conversion requires the optional local FFmpeg helper.</p></div><span class="setting-value">HD vertical</span></div>
           <div class="settings-row"><div><b>Data and privacy</b><p>Drafts, rendered videos, and render history are stored in this browser. No analytics or cloud upload is configured.</p></div><span class="setting-value green">Local only</span></div>
           <div class="settings-row"><div><b>Clear local history</b><p>Remove saved video files, render history, and locally stored story drafts. Downloaded copies stay in your Downloads folder.</p></div><button class="danger-button" id="clear-history">Clear history</button></div>
-          <div class="settings-footnote">ShortsForge v0.4.3 • Three.js 3D studio with eight rigged CC0 blocky characters, cinematic accessories, scene-aware actions and changing camera shots.</div>
+          <div class="settings-footnote">ShortsForge v0.6.0 • Three.js 3D studio with eight rigged CC0 blocky characters, cinematic accessories, scene-aware actions and changing camera shots.</div>
         </div>
       </section>
       <footer class="page-footer"><span>SHORTSFORGE STUDIO</span><span>Made for original stories <b>✦</b></span></footer>

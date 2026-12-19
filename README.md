@@ -1,8 +1,8 @@
-# ShortsForge v0.4.3
+# ShortsForge v0.6.0
 
 ShortsForge is a mobile-first, local-first browser studio for building original vertical story videos with block-style characters. It runs without an account or paid AI API. Drafts, narration files, and rendered videos stay in the browser/device unless the user chooses to download or share them.
 
-## Included in v0.4.3
+## Included in v0.6.0
 
 - Responsive dark dashboard with Create, My Videos, and Settings views.
 - Review-first and auto-render workflows.
@@ -15,6 +15,9 @@ ShortsForge is a mobile-first, local-first browser studio for building original 
 - Captions and progress graphics composited into the 3D render so they remain in exported videos.
 - Preview playback and English voice preview using voices installed in the browser/device.
 - Optional MP3/WAV/OGG narration upload, mixed with generated ambient music and scene-transition tones in the export.
+- Blender handoff export: downloads a self-contained Python script containing the current edited story, builds a stylized block-character Blender scene, saves a `.blend` project, and renders PNG frames with Blender 3.6+ and encodes a vertical H.264 MP4 with system FFmpeg; both Blender and FFmpeg must be installed.
+- Kaggle notebook export: packages the current edited story and Blender scene builder into a downloadable `.ipynb`. Import it into Kaggle Notebooks, enable Internet (and optionally a GPU if available), run the cells, then download the MP4 from the notebook output. Uploading, starting the session, and downloading are manual. Kaggle availability, session limits, and quotas apply; this is not an automatic or unlimited render service.
+- Blender export is an optional local handoff; it does not provide a hosted GPU or unlimited cloud compute. SheepIt uploads remain manual and subject to their own quotas and policies.
 - Local browser recording, 540 × 960 at 24 FPS on compact screens and 720 × 1280 at 30 FPS on larger screens.
 - Rendered video files stored in IndexedDB where browser storage permits; titles and render metadata are also kept locally. Saved videos can be downloaded again or removed from the library.
 - MP4 conversion through the included Python helper when FFmpeg is installed; otherwise a supported browser format (normally WebM) is downloaded.

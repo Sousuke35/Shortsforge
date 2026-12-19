@@ -26,5 +26,14 @@ jobs:
           node --check scene-engine.js
           node --check audio-engine.js
           node --check service-worker.js
+          node --check tools/kaggle-notebook.js
       - name: Compile Python server
-        run: python -m py_compile server.py
+        run: python -m py_compile server.py tools/blender_render.py tests/blender_smoke_test.py
+      - name: Install Blender and FFmpeg for real MP4 smoke test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender ffmpeg libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+          blender --version | head -n 2
+          ffmpeg -version | head -n 1
+      - name: Render and verify a real vertical H.264 MP4
+        run: python tests/blender_smoke_test.py

@@ -1,4 +1,4 @@
-# ShortsForge v0.4.3 — Kurulum ve kullanım
+# ShortsForge v0.6.0 — Kurulum ve kullanım
 
 ## Bilgisayarda çalıştırma
 
@@ -8,6 +8,24 @@
 4. Tarayıcıda `http://localhost:8000` adresini aç.
 5. Hikâye türü ve süreyi seç. `Generate story` ile sahneleri oluştur. Review first modunda metinleri düzenle; Auto modunda hikâye oluşturulunca video render işlemi otomatik başlar.
 6. Önizlemeyi oynat, gerekirse sahne ekle/sil ve `Generate video` ile videoyu dışa aktar.
+
+## Ücretsiz Blender dışa aktarımı
+
+1. Hikâyeni oluşturup sahneleri düzenle.
+2. `Export Blender project` düğmesine bas. Telefonda Python dosyası indirilebilir; ancak Blender render işlemini çalıştırmak için Blender 3.6+ kurulu bir bilgisayar gerekir.
+3. İndirilen `*-blender-render.py` dosyasını Blender 3.6+ ve FFmpeg kurulu bilgisayara aktar. `ffmpeg` komutunun PATH içinde olduğundan emin ol.
+4. Terminalden `blender -b --python dosya-adi.py` komutunu çalıştır. Blender sahneyi PNG kareler olarak render eder; sistem FFmpeg bu kareleri H.264 MP4'e dönüştürür ve ayrıca `.blend` proje dosyası kaydedilir.
+5. Bu, ücretsiz yerel Blender aktarımıdır; kendiliğinden bulut GPU sağlamaz. SheepIt ve Kaggle kullanımı manuel aktarım, hesap ve kota koşullarına tabidir. Sınırsız render garantisi yoktur.
+
+## Ücretsiz Kaggle render aktarımı
+
+1. Hikâyeni oluşturup sahneleri düzenle.
+2. `Export Kaggle notebook` düğmesine bas. Cihazına hikâyeni ve Blender sahne betiğini içeren `.ipynb` dosyası iner.
+3. Kaggle hesabında Notebooks bölümünden yeni notebook açıp `File > Import Notebook` ile bu dosyayı içe aktar. Kaggle'da Internet seçeneğini etkinleştir; GPU seçeneği hesabında/oturumunda sunuluyorsa açabilirsin.
+4. Hücreleri sırayla çalıştır. İlk hücre Blender ve FFmpeg'i oturum ortamına kurar; sonraki hücre sahneyi oluşturup MP4 render eder.
+5. İşlem tamamlandığında `shortsforge-render.mp4` dosyası `/kaggle/working` altında oluşur. Notebook Output/Files bölümünden indir.
+
+**Önemli:** Bu aktarım Kaggle'a otomatik yükleme veya otomatik çalıştırma yapmaz. Notebook'u içe aktarma ve çalıştırma manuel adımlardır. Kaggle internet erişimi, ücretsiz oturum süresi, GPU uygunluğu ve kota sınırları değişebilir; kurulum/render başarısı garanti değildir. Ücretsiz ve sınırsız bulut GPU vaadi yoktur. Render süresi sahne sayısına ve oturum donanımına bağlıdır.
 
 ## Video ve yerel kütüphane
 
@@ -41,6 +59,6 @@ MP4 dönüştürme için bilgisayarda FFmpeg kurulu olmalı ve `ffmpeg` komutu P
 
 ## Testler
 
-Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür.
+Node.js ve Python kuruluysa proje klasöründe `npm test` komutunu çalıştır. Hikâye motoru ve yerel HTTP sunucusu kontrolleri otomatik yürütülür. GitHub Actions ayrıca Blender ve FFmpeg kurup kısa bir sahneyi gerçekten render eder; MP4'ün H.264 codec'ini ve dikey ölçülerini doğrular.
 
 **Güvenlik notu:** FFmpeg ile MP4 dönüştürme yalnızca aynı cihazdan (localhost) gelen istekleri kabul eder. Uzak sunucuya kurulan sürümde dönüştürme uç noktası kapalıdır; tarayıcı destekliyorsa doğrudan WebM dışa aktarılır.
