@@ -265,10 +265,17 @@ class YouTubeClient:
         genre = project.get("genre", "mystery")
         locale = project.get("locale", "en")
         language_name = "Turkish" if locale == "tr" else "English"
+        script_engine = str(project.get("scriptEngine", "Built-in story template"))
+        script_note = (
+            "The story script was drafted locally with an open-weight language model. "
+            if script_engine.startswith("Qwen") else
+            "The story was assembled from editable built-in templates. "
+        )
         description = (
-            f"An original {language_name.lower()} animated short created with ShortsForge.\n\n"
-            "Narration uses a synthetic AI voice. Characters and scenes are original, procedurally rendered assets.\n\n"
-            f"#Shorts #ShortsForgeAuto #sfgenre_{genre} #sflang_{locale}"
+            f"An original {language_name.lower()} animated short created with ShortsForge.\\n\\n"
+            + script_note
+            + "Narration uses a synthetic AI voice. Characters and scenes are procedural 3D renders.\\n\\n"
+            + f"#Shorts #ShortsForgeAuto #sfgenre_{genre} #sflang_{locale}"
         )
         metadata = {
             "snippet": {
