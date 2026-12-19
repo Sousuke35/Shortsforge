@@ -45,3 +45,14 @@ Model source: https://huggingface.co/ilkeraktuna/piper-tts-tr-ilkiz-medium
 License: MIT
 
 The voice models are synthetic speech models. ShortsForge does not clone a user's voice or claim that synthetic narration is a real human recording. Upstream model licenses and terms remain applicable and may change; users should review the upstream model cards before redistributing model files.
+
+
+## Qwen2.5-1.5B-Instruct language model
+
+The optional cloud script generator downloads the Qwen2.5-1.5B-Instruct GGUF Q4_K_M quantized model from the official Qwen Hugging Face organization at run time. The model is distributed under the Apache License 2.0. It is not committed to this repository.
+
+Model source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+Model card and license: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/main/LICENSE
+Quantized file: qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+The model runs locally on the ephemeral cloud runner through llama.cpp/llama-cpp-python. It is a small model and generated scripts may need human review; it does not guarantee accuracy, originality in every detail, or audience performance.
