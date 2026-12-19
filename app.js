@@ -517,8 +517,8 @@ $('#story-language').addEventListener('change', () => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.previewing) stopPreview(); });
 
-populateVoices();
 restoreDraft();
+populateVoices();
 renderSceneCards();
 renderLibrary();
 updatePreviewFrame();
