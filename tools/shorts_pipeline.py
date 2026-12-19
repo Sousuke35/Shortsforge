@@ -263,8 +263,13 @@ class YouTubeClient:
             })
         return result
 
-    def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
-        title = re.sub(r"[<>\\r\\n]", "", str(project.get("title") or "ShortsForge story")).strip()[:95]
+    def sanitize_youtube_title(value: str) -> str:
+    title = re.sub(r"[<>\\r\\n]", "", str(value or "")).strip()[:95]
+    return title or "ShortsForge story"
+
+
+def upload(self, video_path: Path, project: dict, publish_at: datetime) -> dict:
+        title = sanitize_youtube_title(project.get("title", ""))
         if not title:
             title = "ShortsForge story"
         genre = project.get("genre", "mystery")
@@ -488,8 +493,8 @@ def generate_ai_story(project: dict) -> dict:
         "and engagement bait. Use simple settings from: school hallway, quiet street, mysterious "
         "room, neon city, dark corridor, spawn plaza, forest, bedroom, city, space. "
         f"The starter cast was {seed_cast}; you may invent new original names. "
-        "Return this JSON shape only: "
-        '{"title":"short video title","scenes":[{"title":"scene title","narration":"spoken narration","caption":"short on-screen caption","setting":"one allowed setting"}]}'
+        "Return this JSON shape only, with no reasoning or markdown: "
+        '{"title":"short video title","scenes":[{"title":"scene title","narration":"spoken narration","caption":"short on-screen caption","setting":"one allowed setting"}]} /no_think'
     )
     model = Llama(
         model_path=str(SCRIPT_MODEL_PATH),
