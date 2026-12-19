@@ -47,11 +47,12 @@
         <div class="studio-grid">
           <section class="editor-column">
             <div class="panel setup-panel">
-              <div class="panel-heading"><div><span class="step">01</span><div><h2>Story setup</h2><p>Choose a direction for your next Short.</p></div></div><span class="tiny-tag">ENGLISH</span></div>
+              <div class="panel-heading"><div><span class="step">01</span><div><h2>Story setup</h2><p>Choose a direction for your next Short.</p></div></div><span class="tiny-tag" id="story-language-label">ENGLISH</span></div>
               <div class="field-row">
                 <label class="field"><span>STORY GENRE</span><select id="genre"><option value="mystery">Mystery / Plot twist</option><option value="horror">Roblox horror</option><option value="friendship">Friendship / Emotional</option><option value="betrayal">Betrayal / Drama</option></select></label>
                 <label class="field"><span>VIDEO LENGTH</span><select id="length"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option></select></label>
               </div>
+              <label class="field full-field"><span>STORY LANGUAGE</span><select id="story-language"><option value="en" selected>English</option><option value="tr">Türkçe</option></select></label>
               <label class="field full-field"><span>VIDEO TITLE</span><input id="video-title" maxlength="72" placeholder="Auto-filled from the story, or enter your own title" /></label>
               <div class="workflow-label"><span>WORKFLOW</span><span class="muted-label">Choose how much control you want</span></div>
               <div class="workflow-switch" role="group" aria-label="Workflow mode">
