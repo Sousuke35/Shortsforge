@@ -15,7 +15,7 @@ ShortsForge is a mobile-first, local-first browser studio for building original 
 - Captions and progress graphics composited into the 3D render so they remain in exported videos.
 - Preview playback and English voice preview using voices installed in the browser/device.
 - Optional MP3/WAV/OGG narration upload, mixed with generated ambient music and scene-transition tones in the export.
-- Blender handoff export: downloads a self-contained Python script containing the current edited story, builds a stylized block-character Blender scene, saves a `.blend` project, and renders a vertical H.264 MP4 when run on a computer with Blender 3.6+ installed.
+- Blender handoff export: downloads a self-contained Python script containing the current edited story, builds a stylized block-character Blender scene, saves a `.blend` project, and renders PNG frames with Blender 3.6+ and encodes a vertical H.264 MP4 with system FFmpeg; both Blender and FFmpeg must be installed.
 - Kaggle notebook export: packages the current edited story and Blender scene builder into a downloadable `.ipynb`. Import it into Kaggle Notebooks, enable Internet (and optionally a GPU if available), run the cells, then download the MP4 from the notebook output. Uploading, starting the session, and downloading are manual. Kaggle availability, session limits, and quotas apply; this is not an automatic or unlimited render service.
 - Blender export is an optional local handoff; it does not provide a hosted GPU or unlimited cloud compute. SheepIt uploads remain manual and subject to their own quotas and policies.
 - Local browser recording, 540 × 960 at 24 FPS on compact screens and 720 × 1280 at 30 FPS on larger screens.
