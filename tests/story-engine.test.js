@@ -54,7 +54,7 @@ test('Blender render template includes safe project-data injection point', async
   assert.match(template, /def build_environment\(/);
   assert.match(template, /def animate_character\(/);
   assert.match(template, /wizard hat/);
-  assert.match(template, /robot antenna/);
+  assert.match(template, /robot head antenna/);
   assert.match(template, /caption backing/);
   assert.match(template, /camera\.keyframe_insert\(data_path='rotation_euler'/);
   assert.match(template, /eevee\.taa_render_samples = 64/);
