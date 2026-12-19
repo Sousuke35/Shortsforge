@@ -1,0 +1,118 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from tools.shorts_pipeline import (
+    cadence_allows_publish,
+    cadence_hours,
+    choose_format,
+    merge_metrics,
+    scheduled_publish_time,
+    video_rate,
+)
+
+
+class AdaptivePublishingTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 19, 17, 0, tzinfo=timezone.utc)
+
+    def make_video(self, genre, locale, age_days, rate):
+        return {
+            "id": f"{genre}-{locale}-{age_days}-{rate}",
+            "genre": genre,
+            "locale": locale,
+            "publishedAt": (self.now - timedelta(days=age_days)).isoformat(),
+            "views": int(age_days * rate),
+            "likes": 0,
+            "comments": 0,
+        }
+
+    def test_explores_least_tested_genre_language_pair(self):
+        state = {
+            "recentVideos": [
+                self.make_video("mystery", "en", 1, 100),
+                self.make_video("mystery", "en", 2, 100),
+            ]
+        }
+        genre, locale = choose_format(state, self.now)
+        self.assertIn(genre, ("mystery", "horror", "friendship", "betrayal"))
+        self.assertIn(locale, ("en", "tr"))
+        self.assertNotEqual((genre, locale), ("mystery", "en"))
+
+    def test_favors_best_performing_pair_after_exploration(self):
+        videos = []
+        for genre in ("mystery", "horror", "friendship", "betrayal"):
+            for locale in ("en", "tr"):
+                rate = 600 if (genre, locale) == ("horror", "tr") else 80
+                videos.extend([
+                    self.make_video(genre, locale, 1, rate),
+                    self.make_video(genre, locale, 2, rate),
+                ])
+        state = {"recentVideos": videos}
+        with patch("tools.shorts_pipeline.random.random", return_value=0.9):
+            self.assertEqual(choose_format(state, self.now), ("horror", "tr"))
+
+    def test_adaptive_interval_grows_when_views_per_day_improve(self):
+        videos = [
+            self.make_video("horror", "tr", 1, 600),
+            self.make_video("horror", "tr", 2, 600),
+            self.make_video("horror", "tr", 3, 600),
+            self.make_video("mystery", "en", 4, 100),
+            self.make_video("mystery", "en", 5, 100),
+            self.make_video("mystery", "en", 6, 100),
+        ]
+        self.assertEqual(cadence_hours({"recentVideos": videos}, self.now), 22)
+
+    def test_adaptive_interval_slows_when_views_per_day_fall(self):
+        videos = [
+            self.make_video("horror", "tr", 1, 40),
+            self.make_video("horror", "tr", 2, 40),
+            self.make_video("horror", "tr", 3, 40),
+            self.make_video("mystery", "en", 4, 300),
+            self.make_video("mystery", "en", 5, 300),
+            self.make_video("mystery", "en", 6, 300),
+        ]
+        self.assertEqual(cadence_hours({"recentVideos": videos}, self.now), 70)
+
+    def test_uses_exploration_interval_with_insufficient_data(self):
+        state = {"recentVideos": [self.make_video("mystery", "en", 1, 50)]}
+        self.assertEqual(cadence_hours(state, self.now), 48)
+
+    def test_weekly_safety_cap_is_enforced(self):
+        videos = [
+            self.make_video("mystery", "en", age, 100)
+            for age in (0.2, 0.5, 1, 2, 3)
+        ]
+        allowed, message = cadence_allows_publish({"recentVideos": videos}, self.now)
+        self.assertFalse(allowed)
+        self.assertIn("safety cap", message)
+
+    def test_manual_force_bypasses_wait_but_not_weekly_cap(self):
+        last = (self.now - timedelta(hours=1)).isoformat()
+        allowed, _ = cadence_allows_publish({"lastPublishedAt": last, "recentVideos": []}, self.now, force=True)
+        self.assertTrue(allowed)
+        videos = [self.make_video("mystery", "en", age, 100) for age in (0.2, 0.5, 1, 2, 3)]
+        allowed, _ = cadence_allows_publish({"recentVideos": videos}, self.now, force=True)
+        self.assertFalse(allowed)
+
+    def test_scheduled_publish_time_is_future_at_istanbul_evening(self):
+        run_time = datetime(2026, 12, 19, 16, 50, tzinfo=timezone.utc)
+        scheduled = scheduled_publish_time(run_time)
+        local = scheduled.astimezone(__import__("zoneinfo").ZoneInfo("Europe/Istanbul"))
+        self.assertEqual((local.hour, local.minute), (20, 15))
+        self.assertGreater(scheduled, run_time)
+
+    def test_metric_merge_updates_existing_video_without_duplicates(self):
+        existing = [{"id": "video-1", "views": 10, "genre": "mystery", "locale": "en"}]
+        latest = [{"id": "video-1", "views": 99, "likes": 3}]
+        merged = merge_metrics(existing, latest)
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["views"], 99)
+        self.assertEqual(merged[0]["genre"], "mystery")
+
+    def test_video_rate_handles_missing_or_invalid_dates(self):
+        self.assertEqual(video_rate({"publishedAt": "invalid", "views": 100}, self.now), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
