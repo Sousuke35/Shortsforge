@@ -28,7 +28,7 @@ The cloud runner starts from GitHub Actions, so no computer or Replit Agent is r
 
 Google OAuth projects in external Testing mode issue refresh tokens that expire after seven days for YouTube scopes. For continuous unattended publishing, use an appropriate Personal-mode setup for your own account where available, or complete the required production publishing/verification steps. If Google expires or revokes the refresh token, replace the GitHub secret. The runner reports the connection error and does not expose the token.
 
-YouTube API projects created after 28 July 2020 that have not passed the YouTube API Services audit can have uploads restricted to private viewing. ShortsForge keeps uploads private and uses YouTube's scheduled publish time; it does not bypass Google's audit or privacy restrictions. Complete the relevant YouTube API audit before expecting scheduled videos to become public.
+As of 2 November 2026, YouTube reversed the older rule that restricted uploads from unverified API projects to private viewing. This workflow still uploads with privacyStatus=private because YouTube requires private status when setting publishAt; YouTube then handles the scheduled publication. The channel, account, content, API quota, OAuth consent and current YouTube policies can still affect publishing.
 
 ## Cost and operating limits
 
