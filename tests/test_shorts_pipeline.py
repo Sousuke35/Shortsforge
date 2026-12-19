@@ -1,4 +1,9 @@
+import sys
+import types
+import tempfile
+import wave
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -8,6 +13,8 @@ from tools.shorts_pipeline import (
     choose_format,
     parse_model_json,
     apply_generated_story,
+    sanitize_youtube_title,
+    synthesize_piper_lines,
     merge_metrics,
     scheduled_publish_time,
     video_rate,
@@ -163,6 +170,44 @@ class AdaptivePublishingTests(unittest.TestCase):
                 {"genre": "mystery", "scenes": [{"duration": 8}]},
                 {"title": "Incomplete", "scenes": [{"title": "", "narration": "Text", "caption": "Caption"}]},
             )
+
+
+    def test_piper_python_api_creates_one_wav_per_scene_with_one_model_load(self):
+        class FakeVoice:
+            load_calls = 0
+
+            @classmethod
+            def load(cls, model_path):
+                cls.load_calls += 1
+                return cls()
+
+            def synthesize_wav(self, text, wav_file):
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(22050)
+                wav_file.writeframes(b"\x00\x00" * 100)
+
+        fake_module = types.ModuleType("piper_tts")
+        fake_module.PiperVoice = FakeVoice
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.dict(sys.modules, {"piper_tts": fake_module}):
+                outputs = synthesize_piper_lines(
+                    ["An English line.", "Bir Türkçe cümle."],
+                    Path("fake-voice.onnx"),
+                    Path(folder),
+                )
+            self.assertEqual(len(outputs), 2)
+            self.assertEqual(FakeVoice.load_calls, 1)
+            with wave.open(str(outputs[0]), "rb") as wav_file:
+                self.assertEqual(wav_file.getnchannels(), 1)
+                self.assertEqual(wav_file.getframerate(), 22050)
+                self.assertEqual(wav_file.getnframes(), 100)
+
+    def test_youtube_title_is_sanitized_and_has_fallback(self):
+        self.assertEqual(sanitize_youtube_title("Bad <Title>\r\nNext"), "Bad TitleNext")
+        self.assertEqual(sanitize_youtube_title("   "), "ShortsForge story")
+        self.assertLessEqual(len(sanitize_youtube_title("x" * 150)), 95)
+
 
 
 if __name__ == "__main__":
