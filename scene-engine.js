@@ -38,10 +38,10 @@ try {
 const runtimes = new WeakMap();
 
 const LIGHTING = {
-  mystery: { sky: 0x8fc7ee, ground: 0x3e7541, fog: 0xa7cbd7, sun: 0xfff0d5 },
-  horror: { sky: 0x252b48, ground: 0x202b31, fog: 0x35344d, sun: 0xb6b3d0 },
-  friendship: { sky: 0x91d4f6, ground: 0x54a94e, fog: 0xc0e2da, sun: 0xfff3d8 },
-  betrayal: { sky: 0x7988b7, ground: 0x3e654c, fog: 0x9294b4, sun: 0xffd5b0 }
+  mystery: { sky: 0x8fc7ee, ground: 0x3e7541, fog: 0xa7cbd7, sun: 0xfff0d5, fill: 0x83c9ff, rim: 0xb8a4ff, sunPower: 2.9, fillPower: 1.25 },
+  horror: { sky: 0x252b48, ground: 0x202b31, fog: 0x35344d, sun: 0xb6b3d0, fill: 0x7775c9, rim: 0xd44e83, sunPower: 1.35, fillPower: 1.05 },
+  friendship: { sky: 0x91d4f6, ground: 0x54a94e, fog: 0xc0e2da, sun: 0xfff3d8, fill: 0x8af0db, rim: 0xffcc82, sunPower: 3.2, fillPower: 1.35 },
+  betrayal: { sky: 0x7988b7, ground: 0x3e654c, fog: 0x9294b4, sun: 0xffd5b0, fill: 0x8195ff, rim: 0xf07862, sunPower: 2.0, fillPower: 1.1 }
 };
 
 function seeded(value) {
@@ -397,12 +397,45 @@ function chooseCharacterPair(setting, mood, actionText) {
   return ['hero', 'princess'];
 }
 
+function addAtmosphere(stage, mood, seed) {
+  const palette = mood === 'horror' ? [0xd95b8d, 0x8374e8] : mood === 'friendship' ? [0xffd27d, 0x8debd1] : mood === 'betrayal' ? [0xf28a69, 0x8e9cff] : [0x9fe8ff, 0xb9a5ff];
+  const particles = [];
+  const count = 14;
+  for (let i = 0; i < count; i++) {
+    const random = (offset) => {
+      let value = (seed + offset * 374761393 + i * 668265263) >>> 0;
+      value = Math.imul(value ^ (value >>> 13), 1274126177);
+      return ((value ^ (value >>> 16)) >>> 0) / 4294967295;
+    };
+    const color = palette[i % palette.length];
+    const glow = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: mood === 'horror' ? 0.34 : 0.42, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.035 + random(1) * 0.035, 8, 6), glow);
+    const x = (random(2) - 0.5) * 8.5;
+    const y = 0.9 + random(3) * 5.5;
+    const z = -2.8 - random(4) * 8;
+    mesh.position.set(x, y, z);
+    mesh.userData.atmosphere = { x, y, phase: random(5) * Math.PI * 2, speed: 0.55 + random(6) * 0.7 };
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    stage.add(mesh);
+    particles.push(mesh);
+  }
+  return particles;
+}
+
 async function buildWorld(runtime, data) {
   const setting = String(data.setting || 'spawn plaza').toLowerCase();
   const mood = data.mood || 'mystery';
   const lighting = LIGHTING[mood] || LIGHTING.mystery;
   runtime.scene.background = new THREE.Color(lighting.sky);
-  runtime.scene.fog = new THREE.Fog(lighting.fog, 18, 43);
+  runtime.scene.fog = new THREE.Fog(lighting.fog, mood === 'horror' ? 12 : 18, mood === 'horror' ? 34 : 43);
+  runtime.hemi.color.setHex(lighting.fill);
+  runtime.sun.color.setHex(lighting.sun);
+  runtime.sun.intensity = lighting.sunPower;
+  runtime.fill.color.setHex(lighting.fill);
+  runtime.fill.intensity = lighting.fillPower;
+  runtime.rim.color.setHex(lighting.rim);
+  runtime.renderer.toneMappingExposure = mood === 'horror' ? 1.08 : mood === 'friendship' ? 1.22 : 1.16;
 
   const stage = new THREE.Group();
   if (setting.includes('school') || setting.includes('hall') || setting.includes('corridor')) {
@@ -416,6 +449,7 @@ async function buildWorld(runtime, data) {
   }
   runtime.scene.add(stage);
   runtime.stage = stage;
+  runtime.atmosphere = addAtmosphere(stage, mood, seeded([data.id, setting, mood].join('|')));
   runtime.avatars = [];
 
   // Download each small CC0 GLB once. The browser reuses the cached models
@@ -553,7 +587,8 @@ function createRuntime(canvas) {
   const camera = new THREE.PerspectiveCamera(29, (canvas.width || W) / (canvas.height || H), 0.1, 100);
   camera.position.set(0, 4.05, 10.5);
   camera.lookAt(0, 1.8, 0);
-  scene.add(new THREE.HemisphereLight(0xc8e7ff, 0x5a6646, 2.15));
+  const hemi = new THREE.HemisphereLight(0xc8e7ff, 0x5a6646, 2.15);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d9, 3.1);
   sun.position.set(-4.8, 9, 7);
   sun.castShadow = true;
@@ -568,10 +603,13 @@ function createRuntime(canvas) {
   const fill = new THREE.DirectionalLight(0x9bcaff, 1.0);
   fill.position.set(5, 5, 4);
   scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xb8a4ff, 1.35);
+  rim.position.set(0, 7, -6);
+  scene.add(rim);
 
   const hud = makeHud(null);
   const runtime = {
-    renderer, scene, camera, sceneKey: '', pendingKey: '', pendingBuild: null, stage: null, avatars: [],
+    renderer, scene, camera, hemi, sun, fill, rim, sceneKey: '', pendingKey: '', pendingBuild: null, stage: null, avatars: [], atmosphere: [],
     cameraTargetY: 1.8, ...hud, width: canvas.width || W, height: canvas.height || H
   };
   return runtime;
@@ -663,6 +701,11 @@ export async function drawScene(canvas, data, sceneIndex = 0, time = 0, totalPro
 
   runtime.avatars.forEach((avatar) => updateAvatar(avatar, Number(time) || 0));
   const t = Number(time) || 0;
+  runtime.atmosphere.forEach((particle) => {
+    const detail = particle.userData.atmosphere;
+    particle.position.y = detail.y + Math.sin(t * detail.speed + detail.phase) * 0.16;
+    particle.position.x = detail.x + Math.cos(t * detail.speed * 0.45 + detail.phase) * 0.10;
+  });
   // Rotate through story-friendly cinematic framings while keeping both
   // characters inside the 9:16 frame.
   const shot = ['medium', 'close', 'two-shot', 'wide'][Math.abs(Number(sceneIndex) || 0) % 4];
