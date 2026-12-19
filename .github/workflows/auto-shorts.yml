@@ -21,9 +21,15 @@ on:
         type: boolean
         required: false
         default: false
+      approval_run_id:
+        description: Workflow run ID of the preview artifact you approved (leave empty for a new video)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: shortsforge-cloud-publisher
@@ -59,18 +65,36 @@ jobs:
           ffmpeg -version | head -n 1
           python -m piper_tts --help >/dev/null
 
+      - name: Download the video you approved
+        if: github.event_name == 'workflow_dispatch' && inputs.approval_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: shortsforge-review
+          run-id: ${{ inputs.approval_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dist
+
+      - name: Publish the approved video without re-rendering
+        if: github.event_name == 'workflow_dispatch' && inputs.approval_run_id != ''
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          SHORTSFORGE_FORCE: ${{ inputs.force }}
+        run: python tools/shorts_pipeline.py --publish-existing dist/shortsforge-short.mp4 dist/project.json
+
       - name: Render a preview only
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        if: github.event_name == 'workflow_dispatch' && inputs.approval_run_id == '' && inputs.dry_run
         run: python tools/shorts_pipeline.py --dry-run
 
       - name: Render for manual review
-        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run && inputs.review_only
+        if: github.event_name == 'workflow_dispatch' && inputs.approval_run_id == '' && !inputs.dry_run && inputs.review_only
         env:
           SHORTSFORGE_REVIEW_REQUIRED: "true"
         run: python tools/shorts_pipeline.py --review-only
 
       - name: Generate and schedule a YouTube Short
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && !inputs.review_only)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.approval_run_id == '' && !inputs.dry_run && !inputs.review_only)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -80,10 +104,10 @@ jobs:
         run: python tools/shorts_pipeline.py
 
       - name: Save the rendered video as a workflow artifact
-        if: always()
+        if: always() && inputs.approval_run_id == ''
         uses: actions/upload-artifact@v4
         with:
-          name: shortsforge-video-${{ github.run_number }}
+          name: shortsforge-review
           path: |
             dist/shortsforge-short.mp4
             dist/project.json
